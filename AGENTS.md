@@ -86,3 +86,15 @@ Demo deadline: 2026-11-30. Full plan: https://claude.ai/artifact/Kk2fwDCTvCc3Nmh
   - Page budget: the Word file is already 9 pages before those sections; trim to stay within 10 content pages.
   - Real-phone field test F1-F8 not run; semifinal video not recorded.
   - The user journey image is small on an A4 page; a top-to-bottom version would read better.
+
+## Firestore data model
+- `users/{uid}`: `role` (seller/buyer), `name`, `email`. Owner reads/writes own doc.
+- `vendors/{vendorId}`: `ownerId`, `name`, `isLive`, `location` (GeoPoint), `statusText` (set by voice, shown to buyers), `updatedAt`. The 1 km filter runs on the phone (`domain/Nearby.kt`); add a geohash query only if live vendors grow past a few hundred. Signed-in users read; only `ownerId` writes.
+- `vendors/{vendorId}/menu/{itemId}`: `name`, `price`, `stock`. Signed-in users read; only vendor owner writes.
+- `vendors/{vendorId}/ratings/{orderId}`: `stars` (1-5), `createdAt`. Doc id = order id, so one rating per order. Signed-in users read; only that order's buyer creates it, only when the order is COMPLETED; no update or delete. No buyer id stored (ratings anonymous). Average computed on the phone (`domain/Rating.kt`).
+- `orders/{orderId}`: `vendorId`, `vendorName`, `buyerId`, `buyerName`, `items` (item id, name, price, qty), `status`, `createdAt`. Buyer and vendor owner read; buyer creates; owner updates status.
+- Order flow: PENDING → ACCEPTED → READY → COMPLETED; a PENDING order can be CANCELLED (seller rejects or buyer cancels).
+- Stock is decremented in a Firestore transaction when the seller accepts (`OrderRepository.accept`), because only the seller may write their menu. Stock never goes below 0.
+
+## Current milestone (semifinal, due 2026-11-30)
+Core loop, ratings included, is built and tested on emulators. Next: real-phone test of the live location update, the semifinal video, and the open proposal sections (GitHub issues #1-#9).
