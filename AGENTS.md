@@ -43,7 +43,7 @@ com.amdg.jajanyuks
 ## Rules
 - Never commit secrets. API keys (e.g. a future Google Maps key) go in `local.properties` and are read through the Secrets Gradle Plugin. `google-services.json` is not committed either.
 - Firestore: every collection must be covered by Security Rules (`firestore.rules`). No open test-mode rules. A seller can only edit their own vendor document.
-- Do NOT store KTP images or KTP numbers in the prototype. Use email auth.
+- Demo build: email + password only. Do NOT store KTP images or KTP numbers until the production identity design (see Decisions) is built.
 - Location updates: send at most every 10–20 seconds or after ~20 m of movement. Not every second.
 - Start the location foreground service only when the seller taps "Go Live" while the app is visible. Request only "while using the app" location permission.
 - Strings shown to users: Indonesian, in `res/values/strings.xml`. Code and comments: English.
@@ -63,8 +63,25 @@ Demo deadline: 2026-11-30. Full plan: https://claude.ai/artifact/Kk2fwDCTvCc3Nmh
 - Sprint 4 (Nov 28–30): order-ready notification, bug fixes, demo video.
 
 ## Decisions
-- Email + password auth only. Buyer radius: 1 km. Every order needs seller acceptance (pending → accepted → ready / cancelled).
+- Demo build: email + password auth only. Buyer radius: 1 km. Every order needs seller acceptance (pending → accepted → ready / cancelled).
 - Voice parsing: Gemini via Firebase AI Logic, called from the app.
+- Identity, production design (decided 2026-11-28; in the proposal, NOT built; needs the Blaze plan):
+  - Sellers: KTP photo + selfie uploaded to Cloud Storage (owner can upload, no client can read). A Cloud Function checks it (admin review or a licensed e-KYC service matching the NIK with Dukcapil).
+  - The function encrypts the NIK with a Cloud KMS key (AES-256) and stores only the ciphertext in a private collection closed to all clients, plus a keyed hash of the NIK so one KTP can't verify two seller accounts. Photos are deleted after the decision; the vendor doc gets `verified = true` (buyer-facing badge).
+  - The key lives in Cloud KMS, never in the app or a file: only the function's service account may use it, every use is logged, rotated yearly.
+  - Buyers: email sign-up, then link a phone number via Firebase phone sign-in (SMS code) to the same account. The number stays in Firebase Auth and is never shown to sellers.
+  - Consent screen and retention follow UU No. 27/2022 (PDP); closing an account deletes the encrypted record.
+- Future development (proposal only): hotspot requests. A buyer requests a vendor where they are (optional food type); requests are grouped into geohash-7 cells (~150 m) and expire after 2 h; vendors see cells with ≥ 3 open requests as a heatmap; counts only, never who asked; one open request per buyer. Vendor ratings come after completed orders exist.
+
+## Proposal documents (status 2026-11-28)
+- `docs/docs_proposal_revised.docx`: the team proposal with Claude's edits as tracked changes (author "Claude"), aligned to the built app and the decisions above. Includes the 2.2 user journey image and a written 3.3 (system flow + data sources table).
+- Technical proposal (detailed): https://claude.ai/artifact/4ULLvCcqj13rLuoQxXph9i — Section 6 = testing plan (answers the jury's "test the automatic update" feedback), Section 9 = security + identity design, Section 10 = limits + hotspot.
+- Diagrams: `docs/architecture.svg` and `docs/user-journey.svg` are the sources; PNGs are rendered at 2x with headless Chrome. Keep them in sync with the decisions.
+- Still open:
+  - Empty sections in the proposal: Development Milestones, Member Contributions, Planned Final Day Tasks, Validation Approach and Early Testing (use technical doc Section 6), Risks, Privacy and Sustainability (use technical doc Sections 9–10).
+  - Real-phone field test F1–F8 not run; its Result column in the technical doc is empty.
+  - Wording: the Word proposal describes KTP/phone verification as working features; the demo has email only. Pick one wording ("planned" vs "working") before submitting.
+  - The user journey image is small on an A4 page; a top-to-bottom version would read better.
 
 ## Firestore data model
 - `users/{uid}`: `role` (seller/buyer), `name`, `email`. Owner reads/writes own doc.
