@@ -73,38 +73,39 @@
   <!-- ============ Firebase zone ============ -->
   <rect x="580" y="130" width="440" height="640" rx="16" fill="#fef7e0" stroke="#fdd663"/>
   <text x="604" y="168" class="zt" fill="#b06000">Firebase (Google Cloud)</text>
-  <text x="604" y="192" class="zs">Serverless · no backend code of our own</text>
+  <text x="604" y="192" class="zs">Managed backend · one Cloud Function for ID checks</text>
 
-  <g filter="url(#sh)"><rect x="600" y="220" width="400" height="92" rx="12" class="card"/></g>
+  <g filter="url(#sh)"><rect x="600" y="220" width="400" height="116" rx="12" class="card"/></g>
   <text x="624" y="254" class="ct">Authentication</text>
-  <text x="624" y="282" class="cx">Email + password · role: seller or buyer</text>
+  <text x="624" y="282" class="cx">Sellers: KTP check · NIK encrypted (Cloud KMS)</text>
+  <text x="624" y="306" class="cx">Buyers: email + phone number (SMS code)</text>
 
-  <g filter="url(#sh)"><rect x="600" y="332" width="400" height="214" rx="12" class="card"/></g>
-  <rect x="852" y="348" width="132" height="24" rx="12" fill="#feefc3"/>
-  <text x="918" y="364" class="tag" fill="#b06000" text-anchor="middle">Real-time database</text>
-  <text x="624" y="366" class="ct">Cloud Firestore</text>
+  <g filter="url(#sh)"><rect x="600" y="356" width="400" height="214" rx="12" class="card"/></g>
+  <rect x="852" y="372" width="132" height="24" rx="12" fill="#feefc3"/>
+  <text x="918" y="388" class="tag" fill="#b06000" text-anchor="middle">Real-time database</text>
+  <text x="624" y="390" class="ct">Cloud Firestore</text>
   <g>
-    <rect x="624" y="382" width="64" height="26" rx="6" fill="#fef7e0" stroke="#fdd663"/>
-    <text x="656" y="400" class="chip" text-anchor="middle">users</text>
-    <rect x="696" y="382" width="80" height="26" rx="6" fill="#fef7e0" stroke="#fdd663"/>
-    <text x="736" y="400" class="chip" text-anchor="middle">vendors</text>
-    <rect x="784" y="382" width="64" height="26" rx="6" fill="#fef7e0" stroke="#fdd663"/>
-    <text x="816" y="400" class="chip" text-anchor="middle">menu</text>
-    <rect x="856" y="382" width="72" height="26" rx="6" fill="#fef7e0" stroke="#fdd663"/>
-    <text x="892" y="400" class="chip" text-anchor="middle">orders</text>
+    <rect x="624" y="406" width="64" height="26" rx="6" fill="#fef7e0" stroke="#fdd663"/>
+    <text x="656" y="424" class="chip" text-anchor="middle">users</text>
+    <rect x="696" y="406" width="80" height="26" rx="6" fill="#fef7e0" stroke="#fdd663"/>
+    <text x="736" y="424" class="chip" text-anchor="middle">vendors</text>
+    <rect x="784" y="406" width="64" height="26" rx="6" fill="#fef7e0" stroke="#fdd663"/>
+    <text x="816" y="424" class="chip" text-anchor="middle">menu</text>
+    <rect x="856" y="406" width="72" height="26" rx="6" fill="#fef7e0" stroke="#fdd663"/>
+    <text x="892" y="424" class="chip" text-anchor="middle">orders</text>
   </g>
-  <text x="624" y="436" class="cx">Snapshot listeners push every change</text>
-  <text x="624" y="460" class="cx">Server timestamps · offline write queue</text>
-  <text x="624" y="484" class="cx">Stock taken in one transaction on accept</text>
-  <rect x="612" y="500" width="376" height="34" rx="8" fill="#fce8e6"/>
-  <path d="M630 507 l9 3.5 v6 c0 5 -4 8.5 -9 10 c-5 -1.5 -9 -5 -9 -10 v-6 z" fill="#d93025"/>
-  <text x="648" y="522" class="cx"><tspan font-weight="700" fill="#c5221f">Security Rules</tspan> · deny by default · owner-only writes</text>
+  <text x="624" y="460" class="cx">Snapshot listeners push every change</text>
+  <text x="624" y="484" class="cx">Server timestamps · offline write queue</text>
+  <text x="624" y="508" class="cx">Stock taken in one transaction on accept</text>
+  <rect x="612" y="524" width="376" height="34" rx="8" fill="#fce8e6"/>
+  <path d="M630 531 l9 3.5 v6 c0 5 -4 8.5 -9 10 c-5 -1.5 -9 -5 -9 -10 v-6 z" fill="#d93025"/>
+  <text x="648" y="546" class="cx"><tspan font-weight="700" fill="#c5221f">Security Rules</tspan> · deny by default · owner-only writes</text>
 
-  <g filter="url(#sh)"><rect x="600" y="566" width="400" height="130" rx="12" class="card"/></g>
-  <text x="624" y="600" class="ct">Firebase AI Logic → Gemini</text>
-  <text x="624" y="628" class="cx">Model: gemini-3.5-flash-lite</text>
-  <text x="624" y="652" class="cx">JSON output enforced by a response schema</text>
-  <text x="624" y="676" class="cx">30 s timeout · no API key inside the app</text>
+  <g filter="url(#sh)"><rect x="600" y="590" width="400" height="130" rx="12" class="card"/></g>
+  <text x="624" y="624" class="ct">Firebase AI Logic → Gemini</text>
+  <text x="624" y="652" class="cx">Model: gemini-3.5-flash-lite</text>
+  <text x="624" y="676" class="cx">JSON output enforced by a response schema</text>
+  <text x="624" y="700" class="cx">30 s timeout · no API key inside the app</text>
 
   <!-- ============ Buyer zone ============ -->
   <rect x="1120" y="130" width="440" height="640" rx="16" fill="#e6f4ea" stroke="#a8dab5"/>
