@@ -97,6 +97,30 @@ class VendorRepository(firestore: FirebaseFirestore) {
         menuOf(vendorId).document(itemId).delete().logFailure()
     }
 
+    // --- Ratings (vendors/{vendorId}/ratings/{orderId}): one per completed order, see firestore.rules ---
+
+    private fun ratingsOf(vendorId: String) = vendors.document(vendorId).collection("ratings")
+
+    // ponytail: reads every rating and averages on the phone; fine for hundreds per vendor,
+    // keep a running total (Cloud Function) if a vendor gets thousands.
+    fun ratings(vendorId: String): Flow<List<Int>> = ratingsOf(vendorId).listen { it.getLong("stars")?.toInt() }
+
+    // The stars the buyer gave for this order, or null if not rated yet.
+    fun ratingForOrder(vendorId: String, orderId: String): Flow<Int?> = callbackFlow {
+        val registration = ratingsOf(vendorId).document(orderId).addSnapshotListener { snapshot, error ->
+            if (error != null) Log.w(TAG, "Rating listener failed", error)
+            trySend(snapshot?.getLong("stars")?.toInt())
+        }
+        awaitClose { registration.remove() }
+    }
+
+    // The order id is the document id, so a second rating for the same order is an update, which the rules deny.
+    fun rate(vendorId: String, orderId: String, stars: Int) {
+        ratingsOf(vendorId).document(orderId)
+            .set(mapOf("stars" to stars, "createdAt" to FieldValue.serverTimestamp()))
+            .logFailure()
+    }
+
     // --- Helpers ---
 
     // `callbackFlow` turns a callback-based snapshot listener into a Flow.

@@ -81,6 +81,15 @@
     <string name="order_ready_title">Pesananmu siap diambil!</string>
     <string name="order_ready_text">Jalan ke %1$s untuk mengambil pesananmu.</string>
 
+    <!-- Ratings -->
+    <string name="rating_summary">★ %1$s · %2$d rating</string>
+    <string name="rating_none">Belum ada rating</string>
+    <string name="seller_rating_title">Rating tokomu</string>
+    <string name="rate_title">Beri rating untuk penjual ini</string>
+    <string name="rate_send">Kirim rating</string>
+    <string name="rate_thanks">Terima kasih! Rating kamu: %1$s</string>
+    <string name="rate_star_desc">%1$d bintang</string>
+
     <!-- Voice update -->
     <string name="voice_button">🎤 Update stok/status lewat suara</string>
     <string name="voice_title">Update lewat suara</string>

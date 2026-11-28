@@ -16,7 +16,9 @@ import com.amdg.jajanyuks.data.VoiceParser
 import com.amdg.jajanyuks.domain.MenuItem
 import com.amdg.jajanyuks.domain.Order
 import com.amdg.jajanyuks.domain.OrderStatus
+import com.amdg.jajanyuks.domain.RatingSummary
 import com.amdg.jajanyuks.domain.VoiceUpdate
+import com.amdg.jajanyuks.domain.summarizeRatings
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -40,6 +42,10 @@ class SellerViewModel(
 ) : ViewModel() {
     val menu: StateFlow<List<MenuItem>> = vendors.menu(uid)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    // The shop's average rating from buyers' completed orders.
+    val rating: StateFlow<RatingSummary?> = vendors.ratings(uid).map(::summarizeRatings)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // Only orders that still need the seller's attention, oldest first (first come, first served).
     val activeOrders: StateFlow<List<Order>> = orders.ordersForVendor(uid)

@@ -35,6 +35,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amdg.jajanyuks.R
 import com.amdg.jajanyuks.location.LocationService
+import com.amdg.jajanyuks.ui.components.RatingSummaryText
 
 private val permissions = buildList {
     add(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -50,6 +51,7 @@ fun SellerScreen(onLogout: () -> Unit, viewModel: SellerViewModel = viewModel(fa
     val orders by viewModel.activeOrders.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
     val voice by viewModel.voice.collectAsStateWithLifecycle()
+    val rating by viewModel.rating.collectAsStateWithLifecycle()
     var adding by rememberSaveable { mutableStateOf(false) }
     var voiceOpen by rememberSaveable { mutableStateOf(false) }
     val serviceIntent = remember { Intent(context, LocationService::class.java) }
@@ -86,6 +88,10 @@ fun SellerScreen(onLogout: () -> Unit, viewModel: SellerViewModel = viewModel(fa
             ) {
                 Text(stringResource(if (isLive) R.string.stop_live else R.string.go_live))
             }
+        }
+        item {
+            Text(stringResource(R.string.seller_rating_title), style = MaterialTheme.typography.titleMedium)
+            RatingSummaryText(rating)
         }
         if (denied) item { Text(stringResource(R.string.permission_denied), color = MaterialTheme.colorScheme.error) }
         item {

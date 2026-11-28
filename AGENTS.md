@@ -71,8 +71,7 @@ Demo deadline: 2026-11-30. Full plan: https://claude.ai/artifact/Kk2fwDCTvCc3Nmh
   - The key lives in Cloud KMS, never in the app or a file: only the function's service account may use it, every use is logged, rotated yearly.
   - Buyers: email sign-up, then link a phone number via Firebase phone sign-in (SMS code) to the same account. The number stays in Firebase Auth and is never shown to sellers.
   - Consent screen and retention follow UU No. 27/2022 (PDP); closing an account deletes the encrypted record.
-- Future development (proposal only): hotspot requests. A buyer requests a vendor where they are (optional food type); requests are grouped into geohash-7 cells (~150 m) and expire after 2 h; vendors see cells with ≥ 3 open requests as a heatmap; counts only, never who asked; one open request per buyer. Vendor ratings come after completed orders exist.
-
+- Future development (proposal only): hotspot requests. A buyer requests a vendor where they are (optional food type); requests are grouped into geohash-7 cells (~150 m) and expire after 2 h; vendors see cells with ≥ 3 open requests as a heatmap; counts only, never who asked; one open request per buyer.
 ## Proposal documents (status 2026-11-28)
 - `docs/docs_proposal_revised.docx`: the team proposal with Claude's edits as tracked changes (author "Claude"), aligned to the built app and the decisions above. Includes the 2.2 user journey image and a written 3.3 (system flow + data sources table).
 - Technical proposal (detailed): https://claude.ai/artifact/4ULLvCcqj13rLuoQxXph9i — Section 6 = testing plan (answers the jury's "test the automatic update" feedback), Section 9 = security + identity design, Section 10 = limits + hotspot.
