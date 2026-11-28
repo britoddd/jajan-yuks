@@ -77,20 +77,13 @@ Demo deadline: 2026-11-30. Full plan: https://claude.ai/artifact/Kk2fwDCTvCc3Nmh
 - `docs/docs_proposal_revised.docx`: the team proposal with Claude's edits as tracked changes (author "Claude"), aligned to the built app and the decisions above. Includes the 2.2 user journey image and a written 3.3 (system flow + data sources table).
 - Technical proposal (detailed): https://claude.ai/artifact/4ULLvCcqj13rLuoQxXph9i — Section 6 = testing plan (answers the jury's "test the automatic update" feedback), Section 9 = security + identity design, Section 10 = limits + hotspot.
 - Diagrams: `docs/architecture.svg` and `docs/user-journey.svg` are the sources; PNGs are rendered at 2x with headless Chrome. Keep them in sync with the decisions.
+- Competition rules: `docs/Handbook STACK 2026 (1).pdf` (password-protected; `pdftotext` reads it). Semifinal submission (proposal PDF + 2-min video) is due 2026-11-30 23:59 WIB; Top 10 announced 7 Dec; product improvement 7-16 Dec; Final Day 19 Dec in Bandung.
+  - Proposal: max 10 content pages (cover, references, declaration excluded), English, A4, 11-12 pt, 1.15 spacing, 2.5 cm margins; signed Declaration of Originality as an appendix.
+  - Rule: planned features must never read as completed; simulated or unfinished parts must be labelled. Material AI assistance (Claude Code for the app, Claude for proposal drafting) must be disclosed in the proposal and the README.
+- Team roles: Brian Nicholas T. (leader, technical lead), Jonathan Vincent H. (market research, proposal), Michaela Jonea (UI, branding). All have a technical background.
+- Done in the proposal: 2.1-2.2 aligned with the app, 2.2 user journey image, 3.3 written, 4.1 milestones and progress, 4.2 member contributions. KTP/phone verification is worded as planned everywhere (text and both diagrams).
 - Still open:
-  - Empty sections in the proposal: Development Milestones, Member Contributions, Planned Final Day Tasks, Validation Approach and Early Testing (use technical doc Section 6), Risks, Privacy and Sustainability (use technical doc Sections 9–10).
-  - Real-phone field test F1–F8 not run; its Result column in the technical doc is empty.
-  - Wording: the Word proposal describes KTP/phone verification as working features; the demo has email only. Pick one wording ("planned" vs "working") before submitting.
+  - Empty sections: 4.3 Planned Final Day Tasks (handbook asks for 2-3 substantive tasks), 5.1 Validation Approach and Early Testing (use technical doc Section 6), 5.3 Risks, Privacy and Sustainability (use technical doc Sections 9-10), References and Declaration (add AI-assistance disclosure).
+  - Page budget: the Word file is already 9 pages before those sections; trim to stay within 10 content pages.
+  - Real-phone field test F1-F8 not run; semifinal video not recorded.
   - The user journey image is small on an A4 page; a top-to-bottom version would read better.
-
-## Firestore data model
-- `users/{uid}`: `role` (seller/buyer), `name`, `email`. Owner reads/writes own doc.
-- `vendors/{vendorId}`: `ownerId`, `name`, `category`, `isLive`, `location` (GeoPoint), `statusText` (set by voice, shown to buyers), `updatedAt`. The 1 km filter runs on the phone (`domain/Nearby.kt`); add a geohash query only if live vendors grow past a few hundred. Signed-in users read; only `ownerId` writes.
-- `vendors/{vendorId}/menu/{itemId}`: `name`, `price`, `stock`. Signed-in users read; only vendor owner writes.
-- `orders/{orderId}`: `vendorId`, `vendorName`, `buyerId`, `buyerName`, `items` (item id, name, price, qty), `status`, `createdAt`. Buyer and vendor owner read; buyer creates; owner updates status.
-- Order flow: PENDING → ACCEPTED → READY → COMPLETED; a PENDING order can be CANCELLED (seller rejects or buyer cancels).
-- Stock is decremented in a Firestore transaction when the seller accepts (`OrderRepository.accept`), because only the seller may write their menu. Stock never goes below 0.
-
-## Current milestone (Sprint 1, due Nov 21)
-Seller taps "Go Live" → location is sent to Firestore → buyer map shows the seller pin moving in real time.
-Do this end-to-end before other features.

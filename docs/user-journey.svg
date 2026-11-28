@@ -57,8 +57,8 @@
     <rect x="1552" y="182" width="196" height="104" rx="12" class="card"/>
   </g>
   <text x="250" y="214" class="ct">Register</text>
-  <text x="250" y="240" class="cx">Verified with KTP</text>
-  <text x="250" y="262" class="cx">NIK stored encrypted</text>
+  <text x="250" y="240" class="cx">Email + password</text>
+  <text x="250" y="262" class="cx" fill="#9334e6">Planned: KTP check</text>
 
   <text x="470" y="214" class="ct">Set up menu</text>
   <text x="470" y="240" class="cx">Items, prices, stock</text>
@@ -121,8 +121,8 @@
     <rect x="1552" y="476" width="196" height="104" rx="12" class="card"/>
   </g>
   <text x="250" y="508" class="ct">Register</text>
-  <text x="250" y="534" class="cx">Email + phone number</text>
-  <text x="250" y="556" class="cx">Confirmed by SMS code</text>
+  <text x="250" y="534" class="cx">Email + password</text>
+  <text x="250" y="556" class="cx" fill="#9334e6">Planned: phone via SMS</text>
 
   <text x="690" y="508" class="ct">See nearby vendors</text>
   <text x="690" y="534" class="cx">Within 1 km on the map</text>

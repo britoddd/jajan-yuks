@@ -73,12 +73,12 @@
   <!-- ============ Firebase zone ============ -->
   <rect x="580" y="130" width="440" height="640" rx="16" fill="#fef7e0" stroke="#fdd663"/>
   <text x="604" y="168" class="zt" fill="#b06000">Firebase (Google Cloud)</text>
-  <text x="604" y="192" class="zs">Managed backend · one Cloud Function for ID checks</text>
+  <text x="604" y="192" class="zs">Serverless today · ID-check Cloud Function planned</text>
 
   <g filter="url(#sh)"><rect x="600" y="220" width="400" height="116" rx="12" class="card"/></g>
   <text x="624" y="254" class="ct">Authentication</text>
-  <text x="624" y="282" class="cx">Sellers: KTP check · NIK encrypted (Cloud KMS)</text>
-  <text x="624" y="306" class="cx">Buyers: email + phone number (SMS code)</text>
+  <text x="624" y="282" class="cx">Built: email + password, seller or buyer role</text>
+  <text x="624" y="306" class="cx">Planned: seller KTP (NIK in Cloud KMS), buyer phone</text>
 
   <g filter="url(#sh)"><rect x="600" y="356" width="400" height="214" rx="12" class="card"/></g>
   <rect x="852" y="372" width="132" height="24" rx="12" fill="#feefc3"/>
