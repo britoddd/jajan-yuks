@@ -97,4 +97,4 @@ Demo deadline: 2026-11-30. Full plan: https://claude.ai/artifact/Kk2fwDCTvCc3Nmh
 - Stock is decremented in a Firestore transaction when the seller accepts (`OrderRepository.accept`), because only the seller may write their menu. Stock never goes below 0.
 
 ## Current milestone (semifinal, due 2026-11-30)
-Core loop, ratings included, is built and tested on emulators. Next: real-phone test of the live location update, the semifinal video, and the open proposal sections (GitHub issues #1-#9).
+Core loop is built and tested on emulators. Ratings (2026-11-29) are built and unit-tested but not yet tried in the app; their Security Rules still need `firebase deploy --only firestore:rules`. Next: real-phone test of the live location update, the semifinal video, and the open proposal sections (GitHub issues #1-#9).
