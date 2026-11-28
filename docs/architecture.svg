@@ -1,0 +1,199 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="950" viewBox="0 0 1600 950">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;family=Roboto+Mono:wght@500&amp;display=block');
+      text { font-family: Roboto, 'Segoe UI', Arial, sans-serif; }
+      .h1 { font-size: 28px; font-weight: 700; fill: #202124; }
+      .h1sub { font-size: 16px; fill: #5f6368; }
+      .zt { font-size: 22px; font-weight: 700; }
+      .zs { font-size: 14px; fill: #5f6368; }
+      .ct { font-size: 17px; font-weight: 500; fill: #202124; }
+      .cx { font-size: 14px; fill: #3c4043; }
+      .tag { font-size: 12px; font-weight: 500; }
+      .chip { font-family: 'Roboto Mono', Consolas, monospace; font-size: 13px; font-weight: 500; fill: #8a5a00; }
+      .lbl { font-size: 13px; font-weight: 500; fill: #3c4043; paint-order: stroke; stroke: #ffffff; stroke-width: 8px; stroke-linejoin: round; }
+      .num { font-size: 14px; font-weight: 700; fill: #ffffff; }
+      .lg { font-size: 14px; fill: #3c4043; }
+      .lgh { font-size: 15px; font-weight: 700; }
+      .card { fill: #ffffff; stroke: #dadce0; stroke-width: 1; }
+    </style>
+    <filter id="sh" x="-5%" y="-5%" width="110%" height="120%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000" flood-opacity="0.10"/>
+    </filter>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a73e8"/></marker>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5f6368"/></marker>
+    <marker id="ap" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#9334e6"/></marker>
+  </defs>
+
+  <rect width="1600" height="950" fill="#ffffff"/>
+
+  <!-- Header -->
+  <text x="40" y="66" class="h1">JajanYuks — System Architecture</text>
+  <text x="40" y="94" class="h1sub">One Android app with seller and buyer roles, on a serverless Firebase backend</text>
+  <g transform="translate(1110 62)">
+    <line x1="0" y1="0" x2="34" y2="0" stroke="#1a73e8" stroke-width="3"/>
+    <text x="42" y="5" class="lg">Automatic update</text>
+    <line x1="170" y1="0" x2="204" y2="0" stroke="#5f6368" stroke-width="2"/>
+    <text x="212" y="5" class="lg">Data flow</text>
+    <line x1="300" y1="0" x2="334" y2="0" stroke="#9334e6" stroke-width="2" stroke-dasharray="6 4"/>
+    <text x="342" y="5" class="lg">AI call</text>
+  </g>
+
+  <!-- ============ Seller zone ============ -->
+  <rect x="40" y="130" width="440" height="640" rx="16" fill="#e8f0fe" stroke="#aecbfa"/>
+  <text x="64" y="168" class="zt" fill="#1967d2">Seller app</text>
+  <text x="64" y="192" class="zs">Android · Kotlin · Jetpack Compose</text>
+
+  <g filter="url(#sh)">
+    <rect x="60" y="220" width="400" height="150" rx="12" class="card" stroke="#1a73e8" stroke-width="2"/>
+  </g>
+  <rect x="300" y="236" width="144" height="24" rx="12" fill="#d2e3fc"/>
+  <text x="372" y="252" class="tag" fill="#1967d2" text-anchor="middle">Foreground service</text>
+  <text x="84" y="254" class="ct">Location service</text>
+  <text x="84" y="282" class="cx">FusedLocationProvider, high accuracy</text>
+  <text x="84" y="306" class="cx">Fix every 10–15 s, only after moving ≥ 20 m</text>
+  <text x="84" y="330" class="cx">Heartbeat every 4 min while parked</text>
+  <text x="84" y="354" class="cx">Starts on “Go Live”, stops on “Berhenti Jualan”</text>
+
+  <g filter="url(#sh)"><rect x="60" y="400" width="400" height="126" rx="12" class="card"/></g>
+  <text x="84" y="434" class="ct">Menu &amp; incoming orders</text>
+  <text x="84" y="462" class="cx">Add items, adjust stock with − / +</text>
+  <text x="84" y="486" class="cx">Accept → Ready → Completed</text>
+  <text x="84" y="510" class="cx">Reject while the order is still pending</text>
+
+  <g filter="url(#sh)"><rect x="60" y="570" width="400" height="150" rx="12" class="card"/></g>
+  <rect x="324" y="586" width="120" height="24" rx="12" fill="#f3e8fd"/>
+  <text x="384" y="602" class="tag" fill="#9334e6" text-anchor="middle">AI assistant</text>
+  <text x="84" y="604" class="ct">Voice update</text>
+  <text x="84" y="632" class="cx">SpeechRecognizer (id-ID) or typed text</text>
+  <text x="84" y="656" class="cx">Shows the proposed stock and status</text>
+  <text x="84" y="680" class="cx">Saved only after the seller taps “Simpan”</text>
+  <text x="84" y="704" class="cx">e.g. “cilok tinggal lima, es teh habis”</text>
+
+  <!-- ============ Firebase zone ============ -->
+  <rect x="580" y="130" width="440" height="640" rx="16" fill="#fef7e0" stroke="#fdd663"/>
+  <text x="604" y="168" class="zt" fill="#b06000">Firebase (Google Cloud)</text>
+  <text x="604" y="192" class="zs">Serverless · no backend code of our own</text>
+
+  <g filter="url(#sh)"><rect x="600" y="220" width="400" height="92" rx="12" class="card"/></g>
+  <text x="624" y="254" class="ct">Authentication</text>
+  <text x="624" y="282" class="cx">Email + password · role: seller or buyer</text>
+
+  <g filter="url(#sh)"><rect x="600" y="332" width="400" height="214" rx="12" class="card"/></g>
+  <rect x="852" y="348" width="132" height="24" rx="12" fill="#feefc3"/>
+  <text x="918" y="364" class="tag" fill="#b06000" text-anchor="middle">Real-time database</text>
+  <text x="624" y="366" class="ct">Cloud Firestore</text>
+  <g>
+    <rect x="624" y="382" width="64" height="26" rx="6" fill="#fef7e0" stroke="#fdd663"/>
+    <text x="656" y="400" class="chip" text-anchor="middle">users</text>
+    <rect x="696" y="382" width="80" height="26" rx="6" fill="#fef7e0" stroke="#fdd663"/>
+    <text x="736" y="400" class="chip" text-anchor="middle">vendors</text>
+    <rect x="784" y="382" width="64" height="26" rx="6" fill="#fef7e0" stroke="#fdd663"/>
+    <text x="816" y="400" class="chip" text-anchor="middle">menu</text>
+    <rect x="856" y="382" width="72" height="26" rx="6" fill="#fef7e0" stroke="#fdd663"/>
+    <text x="892" y="400" class="chip" text-anchor="middle">orders</text>
+  </g>
+  <text x="624" y="436" class="cx">Snapshot listeners push every change</text>
+  <text x="624" y="460" class="cx">Server timestamps · offline write queue</text>
+  <text x="624" y="484" class="cx">Stock taken in one transaction on accept</text>
+  <rect x="612" y="500" width="376" height="34" rx="8" fill="#fce8e6"/>
+  <path d="M630 507 l9 3.5 v6 c0 5 -4 8.5 -9 10 c-5 -1.5 -9 -5 -9 -10 v-6 z" fill="#d93025"/>
+  <text x="648" y="522" class="cx"><tspan font-weight="700" fill="#c5221f">Security Rules</tspan> · deny by default · owner-only writes</text>
+
+  <g filter="url(#sh)"><rect x="600" y="566" width="400" height="130" rx="12" class="card"/></g>
+  <text x="624" y="600" class="ct">Firebase AI Logic → Gemini</text>
+  <text x="624" y="628" class="cx">Model: gemini-3.5-flash-lite</text>
+  <text x="624" y="652" class="cx">JSON output enforced by a response schema</text>
+  <text x="624" y="676" class="cx">30 s timeout · no API key inside the app</text>
+
+  <!-- ============ Buyer zone ============ -->
+  <rect x="1120" y="130" width="440" height="640" rx="16" fill="#e6f4ea" stroke="#a8dab5"/>
+  <text x="1144" y="168" class="zt" fill="#137333">Buyer app</text>
+  <text x="1144" y="192" class="zs">Same Android app, buyer role</text>
+
+  <g filter="url(#sh)"><rect x="1140" y="220" width="400" height="104" rx="12" class="card"/></g>
+  <text x="1164" y="254" class="ct">Live listener</text>
+  <text x="1164" y="282" class="cx">Vendors where isLive == true</text>
+  <text x="1164" y="306" class="cx">The buyer’s own orders</text>
+
+  <g filter="url(#sh)"><rect x="1140" y="344" width="400" height="134" rx="12" class="card"/></g>
+  <rect x="1424" y="360" width="100" height="24" rx="12" fill="#ceead6"/>
+  <text x="1474" y="376" class="tag" fill="#137333" text-anchor="middle">On device</text>
+  <text x="1164" y="378" class="ct">Nearby filter</text>
+  <text x="1164" y="406" class="cx">Hide sellers silent for 10+ min</text>
+  <text x="1164" y="430" class="cx">Haversine distance ≤ 1 km</text>
+  <text x="1164" y="454" class="cx">Nearest first</text>
+
+  <g filter="url(#sh)"><rect x="1140" y="498" width="400" height="104" rx="12" class="card"/></g>
+  <text x="1164" y="532" class="ct">Map &amp; list</text>
+  <text x="1164" y="560" class="cx">MapLibre SDK + OpenFreeMap tiles</text>
+  <text x="1164" y="584" class="cx">Vendor pins move in real time</text>
+
+  <g filter="url(#sh)"><rect x="1140" y="622" width="400" height="134" rx="12" class="card"/></g>
+  <text x="1164" y="656" class="ct">Order &amp; pickup</text>
+  <text x="1164" y="684" class="cx">Cart → order (status PENDING)</text>
+  <text x="1164" y="708" class="cx">“Pesananmu siap diambil!” notification</text>
+  <text x="1164" y="732" class="cx">Walking directions to the seller</text>
+
+  <!-- in-column arrows (buyer) -->
+  <g stroke="#1a73e8" stroke-width="3" fill="none">
+    <path d="M1340 324 V342" marker-end="url(#ab)"/>
+    <path d="M1340 478 V496" marker-end="url(#ab)"/>
+  </g>
+  <path d="M1340 602 V620" stroke="#5f6368" stroke-width="2" fill="none" marker-end="url(#ag)"/>
+
+  <!-- ============ Cross-zone arrows ============ -->
+  <!-- 1: location write -->
+  <path d="M460 295 H530 V400 H598" stroke="#1a73e8" stroke-width="3" fill="none" marker-end="url(#ab)"/>
+  <!-- 2: live push -->
+  <path d="M1000 380 H1070 V272 H1138" stroke="#1a73e8" stroke-width="3" fill="none" marker-end="url(#ab)"/>
+  <!-- 5: stock / status (both ways) -->
+  <path d="M462 463 H598" stroke="#5f6368" stroke-width="2" fill="none" marker-start="url(#ag)" marker-end="url(#ag)"/>
+  <!-- 4: new order -->
+  <path d="M1140 689 H1070 V500 H1002" stroke="#5f6368" stroke-width="2" fill="none" marker-end="url(#ag)"/>
+  <!-- 7: voice -> Gemini (both ways) -->
+  <path d="M462 645 H598" stroke="#9334e6" stroke-width="2" stroke-dasharray="6 4" fill="none" marker-start="url(#ap)" marker-end="url(#ap)"/>
+
+  <!-- badges + labels on arrows -->
+  <circle cx="530" cy="340" r="14" fill="#1a73e8"/><text x="530" y="345" class="num" text-anchor="middle">1</text>
+  <text x="530" y="374" class="lbl" text-anchor="middle">location</text>
+
+  <circle cx="1070" cy="318" r="14" fill="#1a73e8"/><text x="1070" y="323" class="num" text-anchor="middle">2</text>
+  <text x="1070" y="352" class="lbl" text-anchor="middle">live push</text>
+
+  <circle cx="530" cy="463" r="14" fill="#5f6368"/><text x="530" y="468" class="num" text-anchor="middle">5</text>
+  <text x="530" y="497" class="lbl" text-anchor="middle">stock, status</text>
+
+  <circle cx="1070" cy="596" r="14" fill="#5f6368"/><text x="1070" y="601" class="num" text-anchor="middle">4</text>
+  <text x="1070" y="630" class="lbl" text-anchor="middle">new order</text>
+
+  <circle cx="530" cy="645" r="14" fill="#9334e6"/><text x="530" y="650" class="num" text-anchor="middle">7</text>
+  <text x="530" y="679" class="lbl" text-anchor="middle">text → JSON</text>
+
+  <!-- in-card badges -->
+  <circle cx="1287" cy="372" r="12" fill="#1a73e8"/><text x="1287" y="377" class="num" text-anchor="middle" font-size="13">3</text>
+  <circle cx="1510" cy="703" r="12" fill="#5f6368"/><text x="1510" y="708" class="num" text-anchor="middle" font-size="13">6</text>
+
+  <!-- ============ Legend ============ -->
+  <rect x="40" y="798" width="1520" height="126" rx="16" fill="#f8f9fa" stroke="#e8eaed"/>
+  <text x="64" y="830" class="lgh" fill="#1967d2">Automatic location update</text>
+  <g>
+    <circle cx="74" cy="853" r="10" fill="#1a73e8"/><text x="74" y="858" class="num" font-size="12" text-anchor="middle">1</text>
+    <text x="94" y="858" class="lg">Seller phone writes location + server time every 10–15 s (after ≥ 20 m), heartbeat every 4 min</text>
+    <circle cx="74" cy="878" r="10" fill="#1a73e8"/><text x="74" y="883" class="num" font-size="12" text-anchor="middle">2</text>
+    <text x="94" y="883" class="lg">Firestore pushes the change to every listening buyer, no polling</text>
+    <circle cx="74" cy="903" r="10" fill="#1a73e8"/><text x="74" y="908" class="num" font-size="12" text-anchor="middle">3</text>
+    <text x="94" y="908" class="lg">Buyer phone drops stale (10+ min) and far (&gt; 1 km) sellers, then redraws the pins</text>
+  </g>
+  <text x="820" y="830" class="lgh" fill="#3c4043">Ordering and voice</text>
+  <g>
+    <circle cx="830" cy="853" r="10" fill="#5f6368"/><text x="830" y="858" class="num" font-size="12" text-anchor="middle">4</text>
+    <text x="850" y="858" class="lg">Buyer creates a PENDING order</text>
+    <circle cx="1080" cy="853" r="10" fill="#5f6368"/><text x="1080" y="858" class="num" font-size="12" text-anchor="middle">5</text>
+    <text x="1100" y="858" class="lg">Seller accepts; stock is taken in one transaction</text>
+    <circle cx="830" cy="878" r="10" fill="#5f6368"/><text x="830" y="883" class="num" font-size="12" text-anchor="middle">6</text>
+    <text x="850" y="883" class="lg">Status READY reaches the buyer as a notification</text>
+    <circle cx="830" cy="903" r="10" fill="#9334e6"/><text x="830" y="908" class="num" font-size="12" text-anchor="middle">7</text>
+    <text x="850" y="908" class="lg">Spoken sentence + menu go to Gemini; its JSON proposal is saved only after the seller confirms</text>
+  </g>
+</svg>
