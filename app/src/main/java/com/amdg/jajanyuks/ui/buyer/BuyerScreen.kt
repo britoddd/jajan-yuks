@@ -76,7 +76,8 @@ fun BuyerScreen(
     viewModel: BuyerViewModel = viewModel(factory = BuyerViewModel.Factory),
 ) {
     val context = LocalContext.current
-    val nearby by viewModel.nearby.collectAsStateWithLifecycle()
+    val result by viewModel.nearby.collectAsStateWithLifecycle()
+    val nearby = result.vendors
     val me by viewModel.myLocation.collectAsStateWithLifecycle()
     val radius by viewModel.radiusMeters.collectAsStateWithLifecycle()
     val area by viewModel.area.collectAsStateWithLifecycle()
@@ -126,6 +127,7 @@ fun BuyerScreen(
         NearbyList(
             nearby = nearby,
             hasPermission = hasPermission,
+            widened = result.widened,
             radius = radius,
             browsingArea = area != null,
             onRadiusChange = viewModel::setRadius,
@@ -147,6 +149,7 @@ fun BuyerScreen(
 private fun NearbyList(
     nearby: List<NearbyVendor>,
     hasPermission: Boolean,
+    widened: Boolean,
     radius: Double,
     browsingArea: Boolean,
     onRadiusChange: (Double) -> Unit,
@@ -174,6 +177,12 @@ private fun NearbyList(
         when {
             !browsingArea && !hasPermission -> Text(stringResource(R.string.location_needed), Modifier.padding(horizontal = 16.dp))
             nearby.isEmpty() -> Text(stringResource(R.string.nearby_empty), Modifier.padding(horizontal = 16.dp))
+            // Nobody inside the radius: these are the nearest sellers anywhere.
+            widened -> Text(
+                stringResource(R.string.nearby_widened, formatDistance(radius)),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
         }
         LazyColumn {
             items(nearby, key = { it.vendor.id }) { item ->

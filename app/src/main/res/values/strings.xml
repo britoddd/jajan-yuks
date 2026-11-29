@@ -46,6 +46,7 @@
     <string name="vendor_default_name">Penjual</string>
     <string name="nearby_title">Penjual live dalam %1$s</string>
     <string name="nearby_title_area">Penjual live di area peta (%1$s)</string>
+    <string name="nearby_widened">Tidak ada dalam %1$s. Ini penjual terdekat (lihat saja jika lebih dari 5 km):</string>
     <string name="search_here">Cari di area ini</string>
     <string name="back_to_me">Kembali ke lokasiku</string>
     <string name="search_too_often">Terlalu sering mencari area. Coba lagi dalam 1 menit.</string>

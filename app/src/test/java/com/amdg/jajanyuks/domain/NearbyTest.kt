@@ -29,6 +29,19 @@ class NearbyTest {
     }
 
     @Test
+    fun widensToNearestWhenNobodyInRadius() {
+        val far = vendor("far", -6.30, 106.80) // ~14 km south
+        val farther = vendor("farther", -6.50, 106.80)
+        val result = nearbyOrNearest(listOf(farther, far), -6.175, 106.80, radiusMeters = 1_000.0)
+        assertEquals(true, result.widened)
+        assertEquals(listOf("far", "farther"), result.vendors.map { it.vendor.id })
+
+        val inside = nearbyOrNearest(listOf(far, vendor("near", -6.176, 106.80)), -6.175, 106.80, radiusMeters = 1_000.0)
+        assertEquals(false, inside.widened)
+        assertEquals(listOf("near"), inside.vendors.map { it.vendor.id })
+    }
+
+    @Test
     fun hidesOfflineAndStaleVendors() {
         val now = 100 * 60_000L
         val fresh = vendor("fresh", 0.0, 0.0).copy(updatedAt = now - 60_000)
