@@ -8,6 +8,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.amdg.jajanyuks.JajanYuksApp
 import com.amdg.jajanyuks.data.VendorRepository
 import com.amdg.jajanyuks.domain.NearbyVendor
+import com.amdg.jajanyuks.domain.NEARBY_RADIUS_METERS
+import com.amdg.jajanyuks.domain.TESTING_NO_RADIUS_LIMIT
 import com.amdg.jajanyuks.domain.nearbyVendors
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -23,7 +25,10 @@ class BuyerViewModel(repository: VendorRepository) : ViewModel() {
 
     // `combine` recomputes the list whenever either the vendors or the buyer's location changes.
     val nearby: StateFlow<List<NearbyVendor>> = combine(repository.liveVendors(), _myLocation) { vendors, me ->
-        nearbyVendors(vendors, me?.lat, me?.lng)
+        nearbyVendors(
+            vendors, me?.lat, me?.lng,
+            radiusMeters = if (TESTING_NO_RADIUS_LIMIT) Double.MAX_VALUE else NEARBY_RADIUS_METERS,
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun updateMyLocation(lat: Double, lng: Double) {
