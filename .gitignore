@@ -14,3 +14,15 @@ build.log
 /app/google-services.json
 
 proposal.pdf
+# Video: generated files, voice recordings and the shareable zip stay out of git
+/jajanyuks-video-src/out/
+/jajanyuks-video-src/frames/
+/jajanyuks-video-src/scenes/
+/jajanyuks-video-src/audio/
+/jajanyuks-video-src/work/
+/jajanyuks-video-src/voice/
+/jajanyuks-video-src/runtime/
+/jajanyuks-video-src/dist/
+/jajanyuks-video-src/models/
+/jajanyuks-video-src/script.txt
+*.mp4

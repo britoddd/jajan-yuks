@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<style>
+/* Bundled fonts (SIL Open Font License), so no font has to be installed to render. */
+@font-face{font-family:'Inter';src:url('fonts/Inter.ttf') format('truetype');font-weight:100 900;}
+@font-face{font-family:'Poppins';src:url('fonts/Poppins-Bold.ttf') format('truetype');font-weight:700;}
+html,body{margin:0;padding:0;background:#F6F7F9;}
+#root{position:relative;width:1920px;height:1080px;overflow:hidden;background:#F6F7F9;font-family:'Inter',sans-serif;color:#1F2328;}
+#svg{position:absolute;left:0;top:0}
+#html{position:absolute;left:0;top:0;width:1920px;height:1080px}
+.t{position:absolute;line-height:1.3;box-sizing:border-box}
+.tag{font-size:22px;font-weight:600;letter-spacing:3px;text-transform:uppercase;color:#5F6368}
+.h1{font-size:60px;font-weight:800;letter-spacing:-1.5px;line-height:1.1}
+.p{font-size:30px;color:#3C4043;line-height:1.4}
+.p b{color:#1F2328}
+.call{font-size:28px;font-weight:600;line-height:1.4;padding:24px 30px;border-radius:20px;background:#E8F0FE;color:#174EA6;border-left:8px solid #1A73E8}
+.cap{font-size:30px;text-align:center}
+.word{font-family:'Poppins',sans-serif;font-weight:700;font-size:30px}
+.card{border-radius:28px;background:#fff;border:2px solid #E3E5E8;padding:40px;box-shadow:0 10px 30px rgba(32,33,36,.06)}
+.chip{display:inline-block;padding:8px 18px;border-radius:999px;font-size:22px;font-weight:700;margin:0 10px 10px 0}
+.row{display:flex;align-items:flex-start;gap:16px;font-size:24px;line-height:1.35;padding:16px 20px;border-radius:16px;background:#F8F9FA;margin-top:14px}
+.mono{font-family:'DejaVu Sans Mono',monospace}
+</style></head>
+<body><div id="root"><svg id="svg" width="1920" height="1080" viewBox="0 0 1920 1080"></svg><div id="html"></div></div>
+<script>
+let CUES=null; // injected: [{name,dur,starts,ends}]
+const C={bg:'#F6F7F9',ink:'#1F2328',mut:'#5F6368',blue:'#1A73E8',blueD:'#174EA6',blueL:'#E8F0FE',amb:'#F9AB00',ambD:'#B06000',ambL:'#FEF7E0',grn:'#188038',grnL:'#E6F4EA',pur:'#8430CE',purL:'#F3E8FD',red:'#D93025',redL:'#FCE8E6',gray:'#9AA0A6',mapbg:'#E9ECEF',line:'#E3E5E8'};
+const M=120; // safe side margin
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x));
+const ease=x=>{x=clamp(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const eo=x=>{x=clamp(x);return 1-Math.pow(1-x,3)};
+const back=x=>{x=clamp(x);const c1=1.70158,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const lerp=(a,b,p)=>a+(b-a)*p;
+const fi=(t,a,d=.6)=>eo((t-a)/d);
+const win=(t,a,b,d=.35)=>Math.min(fi(t,a,d),1-fi(t,b,d));
+const warp=(t,R,D)=>{if(t<=R[0])return D[0];for(let i=0;i<R.length-1;i++){if(t<=R[i+1])return lerp(D[i],D[i+1],(t-R[i])/(R[i+1]-R[i]));}return D[D.length-1]+(t-R[R.length-1]);};
+const T=(x,y,w,cls,html,o,extra='')=>o<=0.001?'':`<div class="t ${cls}" style="left:${x}px;top:${y+(1-o)*20}px;width:${w}px;opacity:${o};${extra}">${html}</div>`;
+// text measuring for SVG pills (real widths -> real padding)
+const _cx=document.createElement('canvas').getContext('2d');
+const tw=(s,fs,wt=600,fam='Inter')=>{_cx.font=`${wt} ${fs}px ${fam}`;return _cx.measureText(s).width;};
+const PADX=18;
+const label=(x,y,text,col,bg,op=1,fs=22,anchor='middle',stroke='')=>{if(op<=0)return '';const w=tw(text,fs,600)+PADX*2,hh=fs+20;const lx=anchor==='middle'?x-w/2:(anchor==='start'?x:x-w);return `<g opacity="${op}"><rect x="${lx}" y="${y-hh/2}" width="${w}" height="${hh}" rx="${hh/2}" fill="${bg}" ${stroke?`stroke="${stroke}" stroke-width="2"`:''}/><text x="${lx+w/2}" y="${y+fs*.36}" font-size="${fs}" font-weight="600" fill="${col}" text-anchor="middle">${text}</text></g>`;};
+const chip=(x,y,text,col,bg,op=1,fs=18,anchor='start')=>{if(op<=0)return '';const w=tw(text,fs,700)+28,hh=fs+16;const lx=anchor==='start'?x:anchor==='end'?x-w:x-w/2;return `<g opacity="${op}"><rect x="${lx}" y="${y-hh/2}" width="${w}" height="${hh}" rx="${hh/2}" fill="${bg}"/><text x="${lx+w/2}" y="${y+fs*.36}" font-size="${fs}" font-weight="700" fill="${col}" text-anchor="middle">${text}</text></g>`;};
+const btn=(x,y,w,h,text,fill,tc,op=1,stroke='')=>op<=0?'':`<g opacity="${op}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${h/2}" fill="${fill}" ${stroke?`stroke="${stroke}" stroke-width="3"`:''}/><text x="${x+w/2}" y="${y+h/2+9}" font-size="25" font-weight="700" fill="${tc}" text-anchor="middle">${text}</text></g>`;
+const pin=(x,y,col,sc=1,op=1)=>`<g transform="translate(${x},${y}) scale(${sc})" opacity="${op}"><path d="M0,0 C-7,-14 -24,-24 -24,-42 A24,24 0 1 1 24,-42 C24,-24 7,-14 0,0Z" fill="${col}"/><circle cx="0" cy="-42" r="9" fill="#fff"/></g>`;
+const cart=(x,y,r,col,op=1)=>`<g transform="translate(${x},${y})" opacity="${op}"><circle r="${r}" fill="${col}" stroke="#fff" stroke-width="4"/><g transform="scale(${r/30})"><rect x="-14" y="-10" width="24" height="14" rx="3" fill="#fff"/><path d="M10,-6 L17,-14" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/><circle cx="-8" cy="9" r="4" fill="#fff"/><circle cx="5" cy="9" r="4" fill="#fff"/></g></g>`;
+const person=(x,y,r,col,op=1)=>`<g transform="translate(${x},${y})" opacity="${op}"><circle r="${r}" fill="${col}" stroke="#fff" stroke-width="4"/><g transform="scale(${r/26})"><circle cx="0" cy="-6" r="7" fill="#fff"/><path d="M-12,13 A12,11 0 0 1 12,13 Z" fill="#fff"/></g></g>`;
+const ring=(x,y,r,col,op,w=4,dash='')=>op<=0?'':`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="${col}" stroke-width="${w}" opacity="${op}" ${dash?`stroke-dasharray="${dash}"`:''}/>`;
+const ripple=(x,y,t,t0,col,maxr=70,dur=.9)=>{const p=(t-t0)/dur;if(p<0||p>1)return '';return ring(x,y,lerp(10,maxr,eo(p)),col,1-p,5);};
+function polyAt(pts,d){for(let i=0;i<pts.length-1;i++){const [x1,y1]=pts[i],[x2,y2]=pts[i+1];const L=Math.hypot(x2-x1,y2-y1);if(d<=L)return [x1+(x2-x1)*d/L,y1+(y2-y1)*d/L];d-=L;}return pts[pts.length-1];}
+function polyLen(pts){let s=0;for(let i=0;i<pts.length-1;i++)s+=Math.hypot(pts[i+1][0]-pts[i][0],pts[i+1][1]-pts[i][1]);return s;}
+function polyUpTo(pts,d){const out=[pts[0]];for(let i=0;i<pts.length-1;i++){const [x1,y1]=pts[i],[x2,y2]=pts[i+1];const L=Math.hypot(x2-x1,y2-y1);if(d<=L){out.push([x1+(x2-x1)*d/L,y1+(y2-y1)*d/L]);return out;}out.push(pts[i+1]);d-=L;}return out;}
+function xfade(t,list){const out=[];for(let i=0;i<list.length;i++){const a=list[i][0],b=i+1<list.length?list[i+1][0]:1e9;const o=Math.min(i===0?1:fi(t,a,.3),1-fi(t,b,.3));if(o>0)out.push([list[i][1],o]);}return out;}
+const WORD=(fs)=>`<span style="font-family:Poppins;font-weight:700;font-size:${fs}px;letter-spacing:-1px"><span style="color:${C.blue}">Jajan</span><span style="color:${C.ambD}">Yuks</span></span>`;
+let NUMS={};const header=(n,name)=>`<div class="t tag" style="left:${M}px;top:62px">${NUMS[name]||n} · ${name}</div><div class="t word" style="right:${M}px;top:52px;text-align:right">${WORD(30)}</div>`;
+const ICON={
+  cart:(c,s=44)=>`<svg width="${s}" height="${s}" viewBox="-20 -20 40 40"><rect x="-14" y="-10" width="24" height="14" rx="3" fill="${c}"/><path d="M10,-6 L17,-14" stroke="${c}" stroke-width="3.5" stroke-linecap="round"/><circle cx="-8" cy="9" r="4" fill="${c}"/><circle cx="5" cy="9" r="4" fill="${c}"/></svg>`,
+  person:(c,s=44)=>`<svg width="${s}" height="${s}" viewBox="-20 -20 40 40"><circle cx="0" cy="-7" r="8" fill="${c}"/><path d="M-14,15 A14,13 0 0 1 14,15 Z" fill="${c}"/></svg>`,
+  pin:(c,s=44)=>`<svg width="${s}" height="${s}" viewBox="-26 -70 52 72"><path d="M0,0 C-7,-14 -24,-24 -24,-42 A24,24 0 1 1 24,-42 C24,-24 7,-14 0,0Z" fill="${c}"/><circle cx="0" cy="-42" r="9" fill="#fff"/></svg>`,
+  box:(c,s=44)=>`<svg width="${s}" height="${s}" viewBox="0 0 40 40"><path d="M6 13 L20 6 L34 13 L34 29 L20 36 L6 29Z" fill="none" stroke="${c}" stroke-width="3.5" stroke-linejoin="round"/><path d="M6 13 L20 20 L34 13 M20 20 L20 36" stroke="${c}" stroke-width="3.5" fill="none"/></svg>`,
+  receipt:(c,s=44)=>`<svg width="${s}" height="${s}" viewBox="0 0 40 40"><path d="M9 4 H31 V36 L27 33 L23 36 L20 33 L17 36 L13 33 L9 36Z" fill="none" stroke="${c}" stroke-width="3.5" stroke-linejoin="round"/><path d="M14 13 H26 M14 19 H26 M14 25 H21" stroke="${c}" stroke-width="3" stroke-linecap="round"/></svg>`,
+  mic:(c,s=44)=>`<svg width="${s}" height="${s}" viewBox="0 0 40 40"><rect x="14" y="4" width="12" height="20" rx="6" fill="${c}"/><path d="M8 18 A12 12 0 0 0 32 18 M20 30 V36 M13 36 H27" stroke="${c}" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`,
+  check:(c,s=30)=>`<svg width="${s}" height="${s}" viewBox="0 0 30 30"><circle cx="15" cy="15" r="15" fill="${c}"/><path d="M8 15.5 L13 20.5 L22 10.5" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+  cross:(c,s=30)=>`<svg width="${s}" height="${s}" viewBox="0 0 30 30"><circle cx="15" cy="15" r="15" fill="${c}"/><path d="M10 10 L20 20 M20 10 L10 20" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+};
+// decorative map background used on title/outro
+function bgMap(t,op){let s=`<g opacity="${op}">`;const off=(t*10)%160;
+  for(let x=-160+off;x<2080;x+=160)s+=`<line x1="${x}" y1="0" x2="${x}" y2="1080" stroke="#E6E9EC" stroke-width="18"/>`;
+  for(let y=-160+off*.6;y<1240;y+=160)s+=`<line x1="0" y1="${y}" x2="1920" y2="${y}" stroke="#E6E9EC" stroke-width="18"/>`;
+  return s+'</g>';}
+const PINS=[[200,250,'b',0.3],[1700,210,'g',0.6],[380,960,'b',0.9],[1560,980,'b',1.2],[180,600,'a',1.5],[1760,600,'b',1.8],[820,170,'g',2.1],[1120,990,'b',2.4]];
+function bgPins(t,t0=0){let s='';PINS.forEach(([x,y,k,d])=>{const a=t0+d;if(t<a)return;const sc=back((t-a)/.5);const col=k==='b'?C.blue:k==='g'?C.grn:C.amb;
+  const ph=((t-a)*.8)%1;s+=ring(x,y-42*sc,22+ph*40,col,(1-ph)*.35,3);s+=pin(x,y,col,sc*.9,.9);});return s;}
+
+// ============ 0 TITLE ============
+function sTitle(t,cu){let s='',h='';
+  s+=bgMap(t,fi(t,0,1));s+=bgPins(t,0.2);
+  s+=`<rect x="300" y="230" width="1320" height="600" rx="48" fill="#F6F7F9" opacity="${.94*fi(t,0,.8)}"/>`;
+  h+=T(M,280,1680,'',`<div style="text-align:center">${WORD(140)}</div>`,fi(t,.3,.8));
+  h+=T(M,480,1680,'',`<div style="text-align:center;font-size:36px;color:#3C4043">Find street food that is selling near you, right now.</div>`,fi(t,3.6,.7));
+  h+=T(M,580,1680,'',`<div style="text-align:center"><span style="display:inline-block;padding:12px 28px;border-radius:999px;background:#fff;border:2px solid ${C.line};font-size:23px;color:${C.mut}"><b style="color:${C.ink}">Team amdg</b> &nbsp;·&nbsp; Case 2: Stronger Communities and Everyday Services</span></div>`,fi(t,1.0,.6));
+  const mem=[['Brian Nicholas T.','Team lead, technical lead'],['Jonathan Vincent H.','Market research, proposal'],['Michaela Jonea','UI and branding']];
+  h+=T(360,690,1200,'',`<div style="display:flex;justify-content:space-between;gap:40px">${mem.map(([n,r],i)=>`<div style="flex:1;text-align:center;opacity:${fi(t,1.5+i*.5,.5)}"><div style="font-size:27px;font-weight:800">${n}</div><div style="font-size:21px;color:${C.mut};margin-top:6px">${r}</div></div>`).join('')}</div>`,1);
+  return [s,h];}
+
+// ============ 1 PROBLEM (warped) ============
+function sProblem(T0,cu){const st=cu.starts;const t=warp(T0,[0,st[0],st[1],st[2],st[3],cu.dur],[0,.3,3.0,7.6,9.6,12.5]);
+  let s='',h=header('01','The problem');
+  const X0=840,Y0=150,W=960,H=800;
+  s+=`<defs><clipPath id="c1"><rect x="${X0}" y="${Y0}" width="${W}" height="${H}" rx="32"/></clipPath></defs>`;
+  const mo=fi(t,0.1,.8);
+  s+=`<g opacity="${mo}" clip-path="url(#c1)"><rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="${C.mapbg}"/>`;
+  s+=`<rect x="1350" y="580" width="260" height="170" rx="18" fill="#D7EEDC"/><rect x="880" y="600" width="90" height="150" rx="14" fill="#DDE1E6"/><rect x="1060" y="380" width="230" height="130" rx="14" fill="#DDE1E6"/><rect x="1680" y="180" width="120" height="90" rx="14" fill="#DDE1E6"/>`;
+  [300,540,780].forEach(y=>s+=`<line x1="${X0}" y1="${y}" x2="${X0+W}" y2="${y}" stroke="#fff" stroke-width="38"/>`);
+  [1000,1320,1640].forEach(x=>s+=`<line x1="${x}" y1="${Y0}" x2="${x}" y2="${Y0+H}" stroke="#fff" stroke-width="38"/>`);
+  s+=`</g><rect x="${X0}" y="${Y0}" width="${W}" height="${H}" rx="32" fill="none" stroke="#DADCE0" stroke-width="2" opacity="${mo}"/>`;
+  if(t>2.8){s+=pin(1000,300,C.gray,back((t-2.8)/.6));s+=label(X0+32,206,'Map app: registered spot',C.mut,'#fff',fi(t,3.1),22,'start');}
+  const vp=[[1000,300],[1320,300],[1320,540],[1640,540],[1640,780]];
+  const d=polyLen(vp)*ease((t-1.6)/5.0);const tr=polyUpTo(vp,d);
+  if(t>1.6) s+=`<polyline points="${tr.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${C.blue}" stroke-width="5" stroke-dasharray="2 14" stroke-linecap="round" opacity=".7"/>`;
+  const [vx,vy]=polyAt(vp,d);const vo=fi(t,.6,.5);const bob=Math.sin(T0*10)*(t>1.6&&t<6.6?3:0);
+  s+=ring(vx,vy,40+8*Math.sin(T0*4),C.blue,.18*vo,10)+cart(vx,vy+bob,32,C.blue,vo)+label(vx,vy-62,'Bakso',C.blueD,C.blueL,vo,22);
+  const bd=555*ease((t-4.2)/3.2);const [bx,by]=polyAt([[1000,900],[1000,345]],bd);const bo=fi(t,4.0,.5);
+  if(t>4.0)s+=person(bx+(t>7.4?Math.sin((T0)*14)*3*(1-fi(t,7.4,1.2)):0),by,28,C.grn,bo);
+  const go=fi(t,9.4,.8);
+  if(go>0)s+=`<line x1="${bx}" y1="${by}" x2="${bx+(vx-bx)*go}" y2="${by+(vy-by)*go}" stroke="${C.red}" stroke-width="4" stroke-dasharray="12 10" opacity=".8"/>`;
+  const qo=fi(t,7.4,.5);
+  if(qo>0)s+=label(X0+32,by+110,'Where is it?',C.red,'#fff',qo,26,'start','#DADCE0');
+  h+=T(M,190,600,'h1','Street vendors move.',fi(t,.3));
+  h+=T(M,360,600,'p','Map apps show a <b>registered spot</b>, not where the vendor is selling <b>right now</b>.',fi(t,3.0));
+  h+=T(M,540,600,'p','Buyers waste time or miss the food. Vendors miss the sale.',fi(t,7.6));
+  h+=T(M,730,600,'call','The problem is not supply or demand. It is connecting both sides at the right place and time.',fi(t,9.6,.7));
+  return [s,h];}
+
+// ============ 2 USERS ============
+function sUsers(t,cu){const c=cu.starts;let s='',h=header('02','Target users');
+  h+=T(M,150,1680,'h1','Two groups, one app.',fi(t,c[0]));
+  const ch=(txt,col,bg,o)=>`<span class="chip" style="color:${col};background:${bg};opacity:${o};transform:translateY(${(1-o)*10}px)">${txt}</span>`;
+  const card=(x,col,bg,icon,title,sub,chips,ta,body,need,a)=>{const o=fi(t,a,.7);if(o<=0)return '';
+    const chipsH=chips.map((cname,i)=>ch(cname,col,bg,fi(t,a+ta+i*.35,.4))).join('');
+    return T(x,300,820,'card',`<div style="display:flex;align-items:center;gap:24px"><div style="width:96px;height:96px;border-radius:28px;background:${bg};display:flex;align-items:center;justify-content:center">${icon}</div><div><div style="font-size:46px;font-weight:800;color:${col};letter-spacing:-.5px">${title}</div><div style="font-size:26px;color:${C.mut};margin-top:4px">${sub}</div></div></div>
+      <div style="margin-top:34px;min-height:56px">${chipsH}</div>
+      <div style="font-size:27px;color:#3C4043;line-height:1.45;margin-top:18px;min-height:80px">${body}</div>
+      <div style="margin-top:30px;padding:22px 26px;border-radius:18px;background:${bg};font-size:27px;font-weight:700;color:${col};line-height:1.35;opacity:${fi(t,a+ta+2.2,.6)}">Needs: ${need}</div>`,o,'height:500px');};
+  h+=card(M,C.blueD,C.blueL,ICON.cart(C.blue,56),'Vendors','UMKM and mobile street vendors',['Cilok','Bakso','Snacks','Drinks'],2.4,'Some sell from a fixed stall. Many move between spots to reach customers.','to be found where they sell today',c[1]);
+  h+=card(980,C.grn,C.grnL,ICON.person(C.grn,56),'Buyers','Students, workers, residents',['A food in mind','Just exploring'],1.4,'Look for food and drinks around their current location.','to see who is selling nearby, right now',c[2]);
+  h+=T(M,850,1680,'',`<div style="padding:22px 34px;border-radius:20px;background:#fff;border:2px solid ${C.line};font-size:26px;color:#3C4043;text-align:center">Both use the <b style="color:${C.ink}">same app</b>. Each user picks the seller or buyer role at sign-up.</div>`,fi(t,c[2]+3.2,.6));
+  return [s,h];}
+
+// ============ 3 SOLUTION ============
+function sSolution(t,cu){const c=cu.starts;let s='',h=header('03','The solution');
+  h+=T(M,150,1300,'h1','One Android app. Two roles.',fi(t,c[0]));
+  const pill=(txt,col,bg,icon,o)=>`<span style="display:inline-flex;align-items:center;gap:12px;padding:12px 26px 12px 16px;border-radius:999px;background:${bg};color:${col};font-size:26px;font-weight:700;margin-right:18px;opacity:${o}">${icon}${txt}</span>`;
+  h+=T(M,250,1680,'',pill('Seller',C.blueD,C.blueL,ICON.cart(C.blue,34),fi(t,c[0]+1.8,.5))+pill('Buyer',C.grn,C.grnL,ICON.person(C.grn,34),fi(t,c[0]+2.4,.5)),1);
+  const W3=(1680-80)/3;
+  // animated mini-visuals inside the pillar icons
+  const stockN=Math.max(9,12-Math.floor(clamp((t-c[1]-3.6)/2.4)*3));
+  const pillars=[
+    ['Real-time location','Sellers go live. Their pin moves on the buyer map as they walk.',C.blue,C.blueL,ICON.pin(C.blue,52),c[1]+2.2],
+    ['Live stock',`Stock updates as items sell, so buyers check before they go.<div style="margin-top:14px"><span class="mono" style="display:inline-block;padding:6px 16px;border-radius:999px;background:${C.ambL};color:${C.ambD};font-weight:700;font-size:22px">Stok ${stockN}</span></div>`,C.ambD,C.ambL,ICON.box(C.ambD,52),c[1]+3.3],
+    ['Remote ordering','Order from the menu, follow the status, get notified when it is ready.',C.grn,C.grnL,ICON.receipt(C.grn,52),c[1]+4.3]];
+  pillars.forEach(([ti,de,col,bg,ic,a],i)=>{h+=T(M+i*(W3+40),350,W3,'card',`<div style="width:92px;height:92px;border-radius:26px;background:${bg};display:flex;align-items:center;justify-content:center">${ic}</div><div style="font-size:36px;font-weight:800;margin-top:28px;color:${col}">${ti}</div><div style="font-size:26px;color:#3C4043;line-height:1.45;margin-top:14px">${de}</div>`,fi(t,a,.6),'height:410px');});
+  const no=(ic,txt)=>`<span style="display:inline-flex;align-items:center;gap:14px;margin-right:56px">${ic}${txt}</span>`;
+  h+=T(M,800,1680,'',`<div style="padding:26px 40px;border-radius:22px;background:#fff;border:2px solid ${C.line};font-size:28px;font-weight:600;display:flex;align-items:center">${no(ICON.cross(C.gray),'No delivery')}${no(ICON.cross(C.gray),'No online payment')}${no(ICON.check(C.grn),'Buyer picks up and pays in person')}</div>`,fi(t,c[2],.6));
+  return [s,h];}
+
+// ============ 4 LOOP (warped) ============
+function phone(x,y,w,h){return `<rect x="${x-12}" y="${y-12}" width="${w+24}" height="${h+24}" rx="54" fill="#202124"/><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="42" fill="#fff"/><rect x="${x+w/2-50}" y="${y+10}" width="100" height="20" rx="10" fill="#202124"/>`;}
+function sLoop(T0,cu){const st=cu.starts;const t=warp(T0,[0,st[0],st[1],st[2],st[3],st[4],st[5],cu.dur],[0,.5,3.3,5.9,8.3,10.5,12.2,14.6]);
+  let s='',h=header('04','How it works');
+  h+=T(M,100,1680,'h1','<span style="font-size:46px">One loop: go live → order → pick up</span>',fi(t,.2));
+  const SX=260,SY=236,PW=380,PH=676,BX=1280;
+  s+=`<text x="${SX+PW/2}" y="${SY-34}" text-anchor="middle" font-size="26" font-weight="700" fill="${C.blue}">Seller app</text><text x="${BX+PW/2}" y="${SY-34}" text-anchor="middle" font-size="26" font-weight="700" fill="${C.grn}">Buyer app</text>`;
+  s+=phone(SX,SY,PW,PH)+phone(BX,SY,PW,PH);
+  const cy=SY+PH/2;const CX0=760,CW=400,CH=232,CY0=cy-CH/2;
+  s+=`<line x1="${SX+PW+14}" y1="${cy}" x2="${CX0}" y2="${cy}" stroke="#C4C7C5" stroke-width="3" stroke-dasharray="8 8"/><line x1="${CX0+CW}" y1="${cy}" x2="${BX-14}" y2="${cy}" stroke="#C4C7C5" stroke-width="3" stroke-dasharray="8 8"/>`;
+  s+=`<rect x="${CX0}" y="${CY0}" width="${CW}" height="${CH}" rx="28" fill="${C.ambL}" stroke="${C.amb}" stroke-width="3"/><text x="960" y="${CY0+62}" text-anchor="middle" font-size="30" font-weight="800" fill="${C.ambD}">Cloud Firestore</text><text x="960" y="${CY0+96}" text-anchor="middle" font-size="20" fill="${C.ambD}">pushes every change in real time</text>`;
+  const cs=[[0,'isLive = false'],[2.0,'isLive = true · location'],[4.4,'order · PENDING'],[6.9,'ACCEPTED · stock 10 → 9'],[9.3,'order · READY'],[11.5,'order · COMPLETED'],[13.1,'isLive = false']];
+  xfade(t,cs).forEach(([v,o])=>{s+=`<g opacity="${o}"><rect x="${CX0+28}" y="${CY0+128}" width="${CW-56}" height="72" rx="16" fill="#fff" stroke="${C.amb}" stroke-width="2"/><text x="960" y="${CY0+172}" text-anchor="middle" font-size="22" font-weight="700" font-family="DejaVu Sans Mono, monospace" fill="${C.ambD}">${v}</text></g>`;});
+  [2.0,4.4,6.9,9.3,11.5,13.1].forEach(a=>{const p=(t-a)/.6;if(p>0&&p<1)s+=`<rect x="${CX0}" y="${CY0}" width="${CW}" height="${CH}" rx="28" fill="none" stroke="${C.amb}" stroke-width="${10*(1-p)}" opacity="${1-p}"/>`;});
+  const pk=[[1.4,'s',C.blue],[2.0,'b',C.blue],[3.8,'B',C.grn],[4.4,'S',C.grn],[6.3,'s',C.blue],[6.9,'b',C.blue],[8.7,'s',C.blue],[9.3,'b',C.blue],[10.9,'s',C.blue],[11.5,'b',C.blue],[12.5,'s',C.red],[13.1,'b',C.red]];
+  pk.forEach(([a,dir,col])=>{const p=(t-a)/.6;if(p<0||p>1)return;const e=ease(p);let x1,x2;
+    if(dir==='s'){x1=SX+PW+14;x2=CX0;}else if(dir==='b'){x1=CX0+CW;x2=BX-14;}else if(dir==='B'){x1=BX-14;x2=CX0+CW;}else{x1=CX0;x2=SX+PW+14;}
+    const x=lerp(x1,x2,e);s+=`<circle cx="${x}" cy="${cy}" r="22" fill="${col}" opacity=".2"/><circle cx="${x}" cy="${cy}" r="12" fill="${col}"/>`;});
+  // seller screen (inner padding 28)
+  const sx=SX+28,sw=PW-56;
+  s+=`<text x="${sx}" y="${SY+80}" font-size="28" font-weight="800" fill="${C.ink}">JajanYuks</text><text x="${sx}" y="${SY+110}" font-size="20" fill="${C.mut}">Penjual · Bakso</text>`;
+  const live=t>1.25&&t<12.45;
+  if(live){const pu=.5+.5*Math.sin(T0*6);s+=`<rect x="${sx+sw-112}" y="${SY+58}" width="112" height="40" rx="20" fill="${C.blue}"/><circle cx="${sx+sw-88}" cy="${SY+78}" r="7" fill="#fff" opacity="${.5+.5*pu}"/><text x="${sx+sw-46}" y="${SY+86}" text-anchor="middle" font-size="20" font-weight="800" fill="#fff">LIVE</text>`;}
+  else s+=`<rect x="${sx+sw-122}" y="${SY+58}" width="122" height="40" rx="20" fill="#F1F3F4"/><text x="${sx+sw-61}" y="${SY+86}" text-anchor="middle" font-size="20" font-weight="700" fill="${C.mut}">Offline</text>`;
+  s+=`<text x="${sx}" y="${SY+158}" font-size="20" font-weight="700" fill="${C.mut}" letter-spacing="1.5">MENU</text>`;
+  const stock=t<6.9?10:9;const stFlash=Math.max(0,1-Math.abs(t-7.0)/.5);
+  const row=(y,n,p,st,fl)=>`<rect x="${sx}" y="${y}" width="${sw}" height="74" rx="16" fill="#F8F9FA"/><text x="${sx+20}" y="${y+33}" font-size="24" font-weight="700" fill="${C.ink}">${n}</text><text x="${sx+20}" y="${y+60}" font-size="19" fill="${C.mut}">${p}</text><rect x="${sx+sw-118}" y="${y+19}" width="100" height="36" rx="18" fill="${fl>0?C.blue:C.blueL}"/><text x="${sx+sw-68}" y="${y+44}" font-size="20" font-weight="700" fill="${fl>0?'#fff':C.blueD}" text-anchor="middle">Stok ${st}</text>`;
+  s+=row(SY+174,'Bakso','Rp15.000',stock,stFlash)+row(SY+260,'Es teh','Rp5.000',8,0);
+  const oo=win(t,4.4,12.0,.4);
+  if(oo>0){const oy=SY+358+(1-fi(t,4.4,.5))*30;
+    s+=`<g opacity="${oo}"><rect x="${sx}" y="${oy}" width="${sw}" height="170" rx="18" fill="#fff" stroke="${C.amb}" stroke-width="2.5"/><text x="${sx+20}" y="${oy+40}" font-size="21" fill="${C.mut}">Pesanan baru</text><text x="${sx+20}" y="${oy+74}" font-size="26" font-weight="800" fill="${C.ink}">1× Bakso</text>`;
+    const stt=[[4.4,['PENDING',C.ambD,C.ambL]],[6.3,['ACCEPTED',C.blueD,C.blueL]],[8.7,['READY',C.grn,C.grnL]],[10.9,['COMPLETED',C.mut,'#F1F3F4']]];
+    xfade(t,stt).forEach(([v,o])=>s+=chip(sx+sw-18,oy+34,v[0],v[1],v[2],o,17,'end'));
+    const b1=win(t,4.4,6.3,.25),b2=win(t,6.3,8.7,.25),b3=win(t,8.7,10.9,.25);
+    s+=btn(sx+20,oy+98,140,52,'Terima',C.blue,'#fff',b1)+btn(sx+176,oy+98,128,52,'Tolak','#fff',C.mut,b1,'#DADCE0');
+    s+=btn(sx+20,oy+98,sw-40,52,'Siap diambil',C.grn,'#fff',b2)+btn(sx+20,oy+98,sw-40,52,'Selesai · dibayar',C.ink,'#fff',b3);
+    s+=ripple(sx+90,oy+124,t,6.1,'#fff',60,.6)+ripple(sx+sw/2,oy+124,t,8.5,'#fff',90,.6)+ripple(sx+sw/2,oy+124,t,10.7,'#fff',90,.6)+`</g>`;}
+  const by=SY+PH-104;
+  s+=btn(sx,by,sw,76,'Mulai Jualan',C.blue,'#fff',t<1.25?1:0)+btn(sx,by,sw,76,'Berhenti Jualan','#fff',C.red,live?1:0,C.red)+btn(sx,by,sw,76,'Mulai Jualan',C.blue,'#fff',t>=12.45?1:0);
+  s+=ripple(sx+sw/2,by+38,t,1.0,C.blue,120,.7)+ripple(sx+sw/2,by+38,t,12.2,C.red,120,.7);
+  // buyer screen
+  const bx=BX+28,bw=PW-56;
+  s+=`<text x="${bx}" y="${SY+80}" font-size="28" font-weight="800" fill="${C.ink}">JajanYuks</text><text x="${bx}" y="${SY+110}" font-size="20" fill="${C.mut}">Cari jajan di dekatmu</text>`;
+  const my=SY+134,mh=240;
+  s+=`<defs><clipPath id="bm"><rect x="${bx}" y="${my}" width="${bw}" height="${mh}" rx="18"/></clipPath></defs><g clip-path="url(#bm)"><rect x="${bx}" y="${my}" width="${bw}" height="${mh}" fill="${C.mapbg}"/>`;
+  [my+70,my+175].forEach(y=>s+=`<line x1="${bx}" y1="${y}" x2="${bx+bw}" y2="${y}" stroke="#fff" stroke-width="16"/>`);
+  [bx+90,bx+240].forEach(x=>s+=`<line x1="${x}" y1="${my}" x2="${x}" y2="${my+mh}" stroke="#fff" stroke-width="16"/>`);
+  const ux=bx+90,uy=my+175,vx=bx+240,vy=my+70;
+  s+=ring(ux,uy,150,C.grn,.35,2.5,'8 8');
+  const ro=win(t,9.7,12.0,.4);
+  if(ro>0){const pts=[[ux,uy],[vx,uy],[vx,vy]];const pp=polyUpTo(pts,polyLen(pts)*eo((t-9.7)/.9));s+=`<polyline points="${pp.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${C.grn}" stroke-width="6" stroke-dasharray="3 12" stroke-linecap="round" opacity="${ro}"/>`;}
+  const vpo=t<2.6?0:(t<13.1?back((t-2.6)/.5):1-eo((t-13.1)/.4));
+  if(vpo>0){const ph=(T0*1.2)%1;s+=ring(vx,vy-40,30+ph*30,C.blue,(1-ph)*.5*Math.min(1,vpo),3)+pin(vx,vy,C.blue,vpo*.9,clamp(vpo));}
+  s+=person(ux,uy,17,C.grn)+`</g>`;
+  const ly=my+mh+20;const lo=t<2.8?0:(t<13.1?fi(t,2.8,.4):1-fi(t,13.1,.3));
+  s+=`<text x="${bx+bw/2}" y="${ly+46}" font-size="21" fill="${C.mut}" text-anchor="middle" opacity="${1-lo}">Belum ada penjual di dekatmu</text>`;
+  if(lo>0){const bst=t<6.95?10:9;s+=`<g opacity="${lo}"><rect x="${bx}" y="${ly}" width="${bw}" height="82" rx="16" fill="#F8F9FA"/><text x="${bx+20}" y="${ly+35}" font-size="24" font-weight="700" fill="${C.ink}">Bakso · 350 m</text><text x="${bx+20}" y="${ly+63}" font-size="19" fill="${C.mut}">Stok ${bst} · Rp15.000</text>`+btn(bx+bw-114,ly+16,94,50,'Pesan',C.grn,'#fff',t<4.0?1:.35)+ripple(bx+bw-67,ly+41,t,3.6,'#fff',50,.5)+`</g>`;}
+  const bo=win(t,4.0,12.2,.4);
+  if(bo>0){const oy=ly+102+(1-fi(t,4.0,.5))*30;s+=`<g opacity="${bo}"><rect x="${bx}" y="${oy}" width="${bw}" height="110" rx="18" fill="#fff" stroke="#DADCE0" stroke-width="2"/><text x="${bx+20}" y="${oy+42}" font-size="21" fill="${C.mut}">Pesananmu</text><text x="${bx+20}" y="${oy+78}" font-size="26" font-weight="800" fill="${C.ink}">1× Bakso</text>`;
+    const stt=[[4.0,['PENDING',C.ambD,C.ambL]],[6.9,['ACCEPTED',C.blueD,C.blueL]],[9.3,['READY',C.grn,C.grnL]],[11.5,['COMPLETED',C.mut,'#F1F3F4']]];
+    xfade(t,stt).forEach(([v,o])=>s+=chip(bx+bw-18,oy+60,v[0],v[1],v[2],o,17,'end'));s+=`</g>`;}
+  const no=win(t,9.35,11.3,.35);
+  if(no>0){const ny=SY+40-(1-eo((t-9.35)/.4))*90;s+=`<g opacity="${no}"><rect x="${bx-8}" y="${ny}" width="${bw+16}" height="92" rx="20" fill="#fff" stroke="#DADCE0" stroke-width="2" filter="drop-shadow(0 6px 10px rgba(0,0,0,.15))"/><rect x="${bx+8}" y="${ny+20}" width="8" height="52" rx="4" fill="${C.grn}"/><text x="${bx+32}" y="${ny+38}" font-size="18" fill="${C.mut}">JajanYuks · sekarang</text><text x="${bx+32}" y="${ny+70}" font-size="22" font-weight="800" fill="${C.ink}">Pesananmu siap diambil!</text></g>`;}
+  const caps=[[0.5,'1','Seller taps <b>Mulai Jualan</b> (Start Selling). Buyers within 1 km see the pin.',C.blue],[3.3,'2','Buyer orders remotely. The order starts as <b>PENDING</b>.',C.grn],[5.9,'3','Seller accepts. Stock drops in <b>one transaction</b>, so the last portion never sells twice.',C.blue],[8.3,'4','Seller marks it ready. Buyer is <b>notified</b> and walks over.',C.grn],[10.5,'5','Buyer pays <b>in person</b> at pickup. Order completed.',C.ink],[12.2,'6','<b>Berhenti Jualan</b> (Stop Selling): the pin leaves the buyer map.',C.red]];
+  caps.forEach((c,i)=>{const b=i+1<caps.length?caps[i+1][0]:99;const o=Math.min(fi(t,c[0],.35),1-fi(t,b-.2,.25));h+=T(M,950,1680,'cap',`<span style="display:inline-block;width:46px;height:46px;border-radius:23px;background:${c[3]};color:#fff;font-size:26px;font-weight:700;line-height:46px;margin-right:16px;vertical-align:2px">${c[1]}</span>${c[2]}`,o);});
+  return [s,h];}
+
+// ============ 5 VOICE ============
+function sVoice(t,cu){const c=cu.starts;let s='',h=header('05','Voice update');
+  h+=T(M,150,1680,'h1','Update stock and status by voice.',fi(t,c[0]));
+  const CW=520,GAPX=60,Y=290,CH=620;const xs=[M,M+CW+GAPX,M+2*(CW+GAPX)];
+  // arrows between cards (SVG)
+  [[0,c[1]],[1,c[2]]].forEach(([i,a])=>{const o=fi(t,a,.5);if(o<=0)return;const x1=xs[i]+CW+10,x2=xs[i+1]-10,y=Y+CH/2;const off=-(t*40)%24;
+    s+=`<g opacity="${o}"><line x1="${x1}" y1="${y}" x2="${x2-14}" y2="${y}" stroke="${C.pur}" stroke-width="5" stroke-dasharray="10 14" stroke-dashoffset="${off}"/><path d="M${x2-16},${y-11} L${x2},${y} L${x2-16},${y+11}Z" fill="${C.pur}"/></g>`;});
+  const step=(n,col,txt)=>`<div style="display:flex;align-items:center;gap:14px"><span style="width:44px;height:44px;border-radius:22px;background:${col};color:#fff;font-weight:800;font-size:24px;display:flex;align-items:center;justify-content:center">${n}</span><span style="font-size:30px;font-weight:800;color:${col}">${txt}</span></div>`;
+  // card 1: speak
+  const a1=c[0]+2.0;const talking=t>a1+.6&&t<c[1];
+  let bars='';for(let i=0;i<18;i++){const amp=talking?(.25+.75*Math.abs(Math.sin(t*9+i*1.7)*Math.sin(t*3.3+i))):.12;bars+=`<span style="display:inline-block;width:10px;margin:0 4px;border-radius:5px;background:${C.blue};height:${8+amp*52}px;vertical-align:middle"></span>`;}
+  const pr=((t*1.1)%1);
+  h+=T(xs[0],Y,CW,'card',`${step(1,C.blue,'Seller speaks')}
+    <div style="display:flex;align-items:center;gap:26px;margin-top:34px"><div style="position:relative;width:96px;height:96px;flex:none"><div style="position:absolute;inset:${-pr*18}px;border-radius:50%;border:4px solid ${C.blue};opacity:${talking?(1-pr)*.6:0}"></div><div style="width:96px;height:96px;border-radius:50%;background:${C.blueL};display:flex;align-items:center;justify-content:center">${ICON.mic(C.blue,50)}</div></div><div style="height:64px;display:flex;align-items:center">${bars}</div></div>
+    <div style="margin-top:34px;padding:24px 26px;border-radius:20px;background:#F8F9FA;opacity:${fi(t,a1+1.2,.5)}"><div style="font-size:29px;font-weight:700;font-style:italic;line-height:1.35">“cilok tinggal lima, es teh habis, lagi di depan SD”</div><div style="font-size:21px;color:${C.mut};margin-top:10px">only 5 cilok left, iced tea sold out, I am in front of the school</div></div>
+    <div style="font-size:21px;color:${C.mut};margin-top:22px;line-height:1.4">Android speech recognizer, id-ID. Typing also works.</div>`,fi(t,c[0]+.8,.6),`height:${CH}px`);
+  // card 2: Gemini JSON typing
+  const json=`{\n  "stock": [\n    {"item": "Cilok", "stock": 5},\n    {"item": "Es teh", "stock": 0}\n  ],\n  "statusText": "Di depan SD"\n}`;
+  const nch=Math.floor(json.length*clamp((t-c[1]-.6)/2.6));
+  const shown=json.slice(0,nch).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const cursor=(t<c[1]+3.4&&Math.floor(t*3)%2===0)?'▍':'';
+  h+=T(xs[1],Y,CW,'card',`${step(2,C.pur,'Gemini proposes')}
+    <div style="font-size:21px;color:${C.mut};margin-top:12px;line-height:1.4">Gemini 3.5 Flash-Lite through Firebase AI Logic</div>
+    <pre class="mono" style="margin:26px 0 0;padding:24px 26px;border-radius:20px;background:#202124;color:#E8EAED;font-size:18px;line-height:1.5;height:190px;white-space:pre;overflow:hidden">${shown}<span style="color:${C.purL}">${cursor}</span></pre>
+    <div style="font-size:21px;color:${C.mut};margin-top:22px;line-height:1.4">Example output. A response schema forces JSON.</div>`,fi(t,c[1],.6),`height:${CH}px`);
+  // card 3: confirm
+  const a3=c[2];const tap=a3+2.4;const saved=t>tap+.25;
+  const diff=(n,from,to,extra,a)=>`<div class="row" style="justify-content:space-between;align-items:center;opacity:${fi(t,a,.4)}"><span style="font-weight:700">${n}</span><span class="mono" style="font-size:24px"><span style="color:${C.mut};text-decoration:line-through">${from}</span> → <b style="color:${C.grn}">${to}</b>${extra}</span></div>`;
+  const bscale=1-.06*Math.max(0,1-Math.abs(t-tap)/.15);
+  h+=T(xs[2],Y,CW,'card',`${step(3,C.grn,'Seller confirms')}
+    <div style="margin-top:28px">${diff('Cilok','12','5','',a3+.4)}${diff('Es teh','8','0',' <span style="color:'+C.red+';font-size:20px">habis</span>',a3+.8)}<div class="row" style="justify-content:space-between;align-items:center;opacity:${fi(t,a3+1.2,.4)}"><span style="font-weight:700">Status</span><b style="color:${C.grn};font-size:24px">Di depan SD</b></div></div>
+    <div style="margin-top:30px;height:72px;border-radius:36px;display:flex;align-items:center;justify-content:center;gap:12px;font-size:27px;font-weight:800;color:#fff;background:${saved?C.grn:C.blue};transform:scale(${bscale});opacity:${fi(t,a3+1.6,.4)}">${saved?ICON.check('#fff',30).replace('fill="#fff"','fill="rgba(255,255,255,.25)"')+' Saved':'Simpan'}</div>
+    <div style="font-size:22px;color:#3C4043;margin-top:24px;line-height:1.4;font-weight:600;opacity:${fi(t,a3+.2,.5)}">Nothing is saved before this tap.</div>`,fi(t,c[2]-.2,.6),`height:${CH}px`);
+  return [s,h];}
+
+// ============ 6 LOCATION (warped) ============
+function sLocation(T0,cu){const st=cu.starts;const t=warp(T0,[0,st[0],st[0]+1.0,st[1],st[2]-0.3,st[3],cu.dur],[0,.2,1.0,5.6,8.6,13.0,15.0]);
+  let s='',h=header('06','Live location');
+  const X0=800,Y0=150,W=1000,H=800,cx=X0+W/2,cy=Y0+H/2;
+  const zp=ease((t-8.6)/1.8);
+  const s1=3.6,s2=0.37;const sc=Math.exp(lerp(Math.log(s1),Math.log(s2),zp));
+  const F1=[80,0],B=[-100,250];const F=[lerp(F1[0],B[0],zp),lerp(F1[1],B[1],zp)];
+  const P=(wx,wy)=>[cx+(wx-F[0])*sc,cy+(wy-F[1])*sc];
+  s+=`<defs><clipPath id="c3"><rect x="${X0}" y="${Y0}" width="${W}" height="${H}" rx="32"/></clipPath></defs><g clip-path="url(#c3)"><rect x="${X0}" y="${Y0}" width="${W}" height="${H}" fill="${C.mapbg}"/>`;
+  const rw=clamp(11*sc,3,40);
+  for(let g=-2000;g<=2000;g+=100){const major=g%200===0;if(!major&&sc<1.2)continue;const w=major?rw:rw*.6;
+    const [ax]=P(g,0);if(ax>X0-50&&ax<X0+W+50)s+=`<line x1="${ax}" y1="${Y0}" x2="${ax}" y2="${Y0+H}" stroke="#fff" stroke-width="${w}"/>`;
+    const [,cy1]=P(0,g);if(cy1>Y0-50&&cy1<Y0+H+50)s+=`<line x1="${X0}" y1="${cy1}" x2="${X0+W}" y2="${cy1}" stroke="#fff" stroke-width="${w}"/>`;}
+  const tk=k=>0.8+(k/8)*4.6;let writes=0;
+  for(let k=0;k<=8;k++){if(t>=tk(k)){writes++;const [x,y]=P(20*k,0);s+=`<circle cx="${x}" cy="${y}" r="${clamp(9*sc/3.6,3,9)}" fill="${C.blue}" opacity=".55"/>`;}}
+  const hb=[6.9,8.4];hb.forEach(a=>{if(t>=a)writes++;});
+  const vd=160*clamp((t-0.8)/4.6);const [vx,vy]=P(vd,0);
+  for(let k=0;k<=8;k++)s+=ripple(vx,vy,t,tk(k),C.blue,80,.8);
+  hb.forEach(a=>{s+=ripple(vx,vy,t,a,C.pur,110,1.1)+ripple(vx,vy,t,a+.25,C.pur,110,1.1);});
+  const ro=Math.min(fi(t,tk(1)+.1,.4),1-fi(t,8.4,.4));
+  if(ro>0){const [ax,ay]=P(0,0),[bx2]=P(20,0);s+=`<g opacity="${ro}"><line x1="${ax}" y1="${ay+60}" x2="${bx2}" y2="${ay+60}" stroke="${C.ink}" stroke-width="3"/><line x1="${ax}" y1="${ay+48}" x2="${ax}" y2="${ay+72}" stroke="${C.ink}" stroke-width="3"/><line x1="${bx2}" y1="${ay+48}" x2="${bx2}" y2="${ay+72}" stroke="${C.ink}" stroke-width="3"/><text x="${(ax+bx2)/2}" y="${ay+100}" text-anchor="middle" font-size="24" font-weight="700" fill="${C.ink}">20 m</text></g>`;}
+  const others=[['Cilok',-450,-500,'in'],['Es teh',950,450,'far'],['Martabak',-650,100,'stale']];
+  const oo=fi(t,9.6,.5);
+  others.forEach(([n,wx,wy,k])=>{if(oo<=0)return;const [x,y]=P(wx,wy);let op=oo,col=C.blue;
+    if(k==='far'){const g=fi(t,11.3,.5);col=g>.5?C.gray:C.blue;op=oo*(1-.55*g);if(g>0)s+=label(x-40,y+58,'> 1 km: not listed',C.mut,'#fff',g,20);}
+    if(k==='stale'){const g=fi(t,12.0,.6);op=oo*(1-.8*g);if(g>0)s+=label(x,y+58,'silent 10+ min: hidden',C.red,C.redL,g,20);}
+    s+=cart(x,y,22,col,op)+(op>.3?`<text x="${x}" y="${y-36}" text-anchor="middle" font-size="20" font-weight="700" fill="${C.ink}" opacity="${op}">${n}</text>`:'');});
+  const bo=fi(t,9.6,.5);
+  if(bo>0){const [bx,by]=P(B[0],B[1]);const cr=1000*sc*eo((t-10.6)/.9);
+    if(t>10.6)s+=`<circle cx="${bx}" cy="${by}" r="${cr}" fill="${C.grn}" fill-opacity=".07" stroke="${C.grn}" stroke-width="3" stroke-dasharray="12 10"/>`;
+    if(t>11.3)s+=label(bx,by-cr+34,'1 km',C.grn,'#fff',fi(t,11.3),22);
+    s+=person(bx,by,24,C.grn,bo)+label(bx,by+60,'Buyer location stays on the phone',C.grn,C.grnL,fi(t,10.0),20);}
+  const parked=t>5.5;const bob=(!parked&&t>0.8)?Math.sin(T0*10)*2.5:0;
+  s+=cart(vx,vy+bob,28,C.blue)+label(vx,vy-56,'Bakso',C.blueD,'#fff',1,21);
+  if(parked&&t<9)s+=label(vx,vy+62,'parked',C.pur,C.purL,win(t,5.6,8.6),20);
+  if(t>=6.9&&t<9.0)s+=label(vx-60,vy-110,'heartbeat every 4 min',C.pur,'#fff',win(t,6.9,8.7),20,'end');
+  s+=`</g><rect x="${X0}" y="${Y0}" width="${W}" height="${H}" rx="32" fill="none" stroke="#DADCE0" stroke-width="2"/>`;
+  const sim=t<0.8?0:t<5.4?120*(t-.8)/4.6:t<8.4?120+480*(t-5.4)/3:600;
+  const mm=String(Math.floor(sim/60)).padStart(2,'0'),ss=String(Math.floor(sim%60)).padStart(2,'0');
+  const hud=1-fi(t,8.8,.4);
+  if(hud>0)s+=`<g opacity="${hud}"><rect x="${X0+28}" y="${Y0+28}" width="340" height="112" rx="18" fill="#fff" stroke="#DADCE0" stroke-width="2"/><text x="${X0+56}" y="${Y0+72}" font-size="21" fill="${C.mut}">Seller time</text><text x="${X0+340}" y="${Y0+72}" font-size="26" font-weight="800" fill="${C.ink}" text-anchor="end" font-family="DejaVu Sans Mono, monospace">${mm}:${ss}</text><text x="${X0+56}" y="${Y0+114}" font-size="21" fill="${C.mut}">Location writes</text><text x="${X0+340}" y="${Y0+114}" font-size="26" font-weight="800" fill="${C.blue}" text-anchor="end" font-family="DejaVu Sans Mono, monospace">${writes}</text></g>`;
+  const lo=fi(t,12.6,.5);
+  if(lo>0){const lx=X0+W-28-340,ly=Y0+28+(1-lo)*20;s+=`<g opacity="${lo}"><rect x="${lx}" y="${ly}" width="340" height="200" rx="18" fill="#fff" stroke="#DADCE0" stroke-width="2" filter="drop-shadow(0 6px 10px rgba(0,0,0,.10))"/><text x="${lx+28}" y="${ly+46}" font-size="19" font-weight="700" fill="${C.mut}" letter-spacing="1">NEARBY · NEAREST FIRST</text><text x="${lx+28}" y="${ly+102}" font-size="27" font-weight="800" fill="${C.ink}">1  Bakso</text><text x="${lx+312}" y="${ly+102}" font-size="25" fill="${C.mut}" text-anchor="end">360 m</text><text x="${lx+28}" y="${ly+158}" font-size="27" font-weight="800" fill="${C.ink}">2  Cilok</text><text x="${lx+312}" y="${ly+158}" font-size="25" fill="${C.mut}" text-anchor="end">830 m</text></g>`;}
+  h+=T(M,160,600,'h1','Location updates itself.',fi(t,.2));
+  h+=T(M,330,600,'p','<b>Moving:</b> a new position after every 20&nbsp;m, about every 10–15&nbsp;s.',fi(t,1.0));
+  h+=T(M,480,600,'p','<b>Parked:</b> a heartbeat re-sends the spot every 4&nbsp;min.',fi(t,5.6));
+  h+=T(M,630,600,'p','<b>Buyer phone:</b> vendors within 1&nbsp;km (adjustable up to 5&nbsp;km), nearest first. Silent for 10+&nbsp;min: hidden.',fi(t,9.4));
+  h+=T(M,820,600,'call','<span style="font-size:25px">Worst case ≈ 1,500 writes per 8-hour day: inside Firestore\'s free quota for a pilot.</span>',fi(t,13.0,.6),'padding:20px 26px');
+  return [s,h];}
+
+// ============ 7 TECH ============
+function sTech(t,cu){const c=cu.starts;let s='',h=header('07','Tech stack');
+  h+=T(M,150,1680,'h1','Under the hood.',fi(t,c[0]));
+  const CW=520,GX=60,Y=280,CH=590;const xs=[M,M+CW+GX,M+2*(CW+GX)];
+  const rowH=(txt,sub,a,col)=>{const o=fi(t,a,.45);return `<div class="row" style="opacity:${o};transform:translateY(${(1-o)*12}px);flex-direction:column;gap:4px;border-left:6px solid ${col}"><div style="font-weight:700">${txt}</div>${sub?`<div style="font-size:20px;color:${C.mut}">${sub}</div>`:''}</div>`;};
+  const col=(i,title,sub,colr,bg,rows,a)=>T(xs[i],Y,CW,'card',`<div style="font-size:34px;font-weight:800;color:${colr}">${title}</div><div style="font-size:21px;color:${C.mut};margin-top:6px">${sub}</div><div style="margin-top:14px">${rows.map(r=>rowH(r[0],r[1],r[2],bg)).join('')}</div>`,fi(t,a,.6),`height:${CH}px;background:#fff`);
+  h+=col(0,'Seller app','Android · same app, seller role',C.blueD,'#AECBFA',[
+    ['Kotlin · Jetpack Compose','Material 3 · MVVM with StateFlow',c[0]+1.4],
+    ['Fused Location Provider','in a foreground service',c[0]+2.4],
+    ['Speech recognizer','Android system, id-ID',c[0]+3.2]],c[0]+.8);
+  h+=col(1,'Firebase','Serverless backend',C.ambD,'#FDE293',[
+    ['Authentication','email + password, role per user',c[0]+4.2],
+    ['Cloud Firestore','snapshot listeners push changes',c[1]+.4],
+    ['Security Rules','deny by default · owner-only writes',c[1]+4.6],
+    ['AI Logic → Gemini','3.5 Flash-Lite · no API key in app',c[2]+4.6]],c[0]+3.6);
+  h+=col(2,'Buyer app','Android · same app, buyer role',C.grn,'#A8DAB5',[
+    ['MapLibre SDK','free OpenFreeMap tiles',c[2]+.4],
+    ['On-device nearby filter','1 km default, up to 5 km',c[2]+2.0],
+    ['Order status listeners','notified when ready',c[2]+2.8]],c[2]);
+  // flowing dots between columns
+  [[0,c[1]],[1,c[2]]].forEach(([i,a])=>{const o=fi(t,a,.5);if(o<=0)return;const x1=xs[i]+CW+8,x2=xs[i+1]-8,y=Y+CH/2;
+    s+=`<g opacity="${o}"><line x1="${x1}" y1="${y}" x2="${x2}" y2="${y}" stroke="${C.blue}" stroke-width="4" opacity=".35"/>`;for(let k=0;k<2;k++){const p=((t*.7+k*.5)%1);s+=`<circle cx="${lerp(x1,x2,p)}" cy="${y}" r="7" fill="${C.blue}"/>`;}s+='</g>';});
+  h+=T(M,904,1680,'',`<div style="padding:20px 34px;border-radius:20px;background:#fff;border:2px solid ${C.line};font-size:25px;color:#3C4043;text-align:center"><b style="color:${C.ink}">Quality checks:</b> 17 JUnit unit tests, all passing · Android Lint · Firestore Security Rules</div>`,fi(t,c[2]+5.6,.6));
+  return [s,h];}
+
+// ============ 8 PROGRESS ============
+function sProgress(t,cu){const c=cu.starts;let s='',h=header('08','Progress');
+  h+=T(M,150,1680,'h1','Where we are.',fi(t,c[0]));
+  h+=T(M,232,1680,'p','<span style="font-size:26px;color:#5F6368">As of 28 November 2026</span>',fi(t,c[0]+.4));
+  const MS=[['M1','Live location','19 Nov','done'],['M2','Accounts, menu, nearby list','19 Nov','done'],['M3','Ordering + voice update','19 Nov','done'],['M4','Reliability + unit tests','19 Nov','done'],['M5','Semifinal package','Due 30 Nov','now'],['M6','Real-phone field test','By 16 Dec','next'],['M7','Identity + security','7–16 Dec','next'],['M8','Final Day','19 Dec','next']];
+  const x0=M+100,x1=1800-100,ly=440,sp=(x1-x0)/7;
+  const fill=x0+(sp*3)*ease((t-c[0]-.6)/2.6);
+  s+=`<line x1="${x0}" y1="${ly}" x2="${x1}" y2="${ly}" stroke="#DADCE0" stroke-width="8" stroke-linecap="round" opacity="${fi(t,c[0]+.3)}"/>`;
+  s+=`<line x1="${x0}" y1="${ly}" x2="${Math.max(x0,fill)}" y2="${ly}" stroke="${C.grn}" stroke-width="8" stroke-linecap="round" opacity="${fi(t,c[0]+.3)}"/>`;
+  MS.forEach(([id,name,date,st],i)=>{const x=x0+i*sp;let a=st==='done'?c[0]+.6+i*.85:(st==='now'?c[0]+3.6:c[1]+1.6+(i-5)*.8);const o=fi(t,a,.4),sc=back((t-a)/.45);
+    let node;if(st==='done')node=`<circle cx="${x}" cy="${ly}" r="${24*sc}" fill="${C.grn}"/><path d="M${x-9} ${ly+1} L${x-3} ${ly+7} L${x+10} ${ly-7}" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="${o}"/>`;
+    else if(st==='now'){const ph=(t*1.2)%1;node=ring(x,ly,24+ph*22,C.amb,(1-ph)*.6*o,4)+`<circle cx="${x}" cy="${ly}" r="${24*sc}" fill="${C.amb}"/><circle cx="${x}" cy="${ly}" r="${9*sc}" fill="#fff"/>`;}
+    else node=`<circle cx="${x}" cy="${ly}" r="${22*sc}" fill="#fff" stroke="#9AA0A6" stroke-width="4"/>`;
+    s+=`<g opacity="${o}">${node}</g>`;
+    const col=st==='done'?C.grn:st==='now'?C.ambD:C.mut;
+    h+=T(x-100,ly-92,200,'',`<div style="text-align:center;font-size:22px;font-weight:800;color:${col}">${id}</div>`,o);
+    h+=T(x-104,ly+46,208,'',`<div style="text-align:center;font-size:21px;font-weight:700;line-height:1.3;color:${C.ink}">${name}</div><div style="text-align:center;font-size:19px;color:${col};margin-top:8px;font-weight:600">${date}</div>`,o);});
+  const bW=(1680-40)/2;
+  h+=T(M,660,bW,'',`<div style="padding:30px 34px;border-radius:22px;background:${C.grnL};font-size:26px;line-height:1.45;color:#0D652D"><b>Done:</b> the full loop works end to end. Tested on Android emulators only; voice tested by typing.</div>`,fi(t,c[0]+3.4,.6));
+  h+=T(M+bW+40,660,bW,'',`<div style="padding:30px 34px;border-radius:22px;background:#fff;border:2px solid ${C.line};font-size:26px;line-height:1.45;color:#3C4043"><b style="color:${C.ink}">Later:</b> hotspot requests (“bakso wanted here”), vendor ratings, and notifications when the app is closed.</div>`,fi(t,c[1]+5.2,.6));
+  return [s,h];}
+
+// ============ 9 OUTRO ============
+function sOutro(t,cu){let s='',h='';
+  s+=bgMap(t+40,1);s+=bgPins(t+3,0);
+  s+=`<rect x="300" y="260" width="1320" height="560" rx="48" fill="#F6F7F9" opacity=".94"/>`;
+  h+=T(M,310,1680,'',`<div style="text-align:center">${WORD(130)}</div>`,fi(t,.1,.7));
+  h+=T(M,500,1680,'',`<div style="text-align:center;font-size:30px;color:#3C4043">Team <b style="color:${C.ink}">amdg</b> · Case 2: Stronger Communities and Everyday Services</div>`,fi(t,.6,.6));
+  const mem=[['Brian Nicholas T.','Team lead, technical lead'],['Jonathan Vincent H.','Market research, proposal'],['Michaela Jonea','UI and branding']];
+  h+=T(360,610,1200,'',`<div style="display:flex;justify-content:space-between;gap:40px">${mem.map(([n,r])=>`<div style="flex:1;text-align:center"><div style="font-size:27px;font-weight:800">${n}</div><div style="font-size:21px;color:${C.mut};margin-top:6px">${r}</div></div>`).join('')}</div>`,fi(t,1.2,.6));
+  return [s,h];}
+
+const SCENES=[sTitle,sProblem,sUsers,sSolution,sLoop,sVoice,sLocation,sTech,sProgress,sOutro];
+window.render=function(i,t){const cu=CUES[i];const [s,h]=SCENES[i](t,cu);document.getElementById('svg').innerHTML=s;document.getElementById('html').innerHTML=h;
+  const o=Math.min(fi(t,0,.35),1-fi(t,cu.dur-.4,.4));document.getElementById('svg').style.opacity=o;document.getElementById('html').style.opacity=o;};
+
+// ---- short (2:00) cut: map each short scene onto its v2 scene by sentence-level time warp
+let SHORT=null,CUES_V2=null;
+window.renderShort=function(i,t){const sc=SHORT[i],v=CUES_V2[sc.v2];
+  const R=[0],D=[0];sc.starts.forEach((a,k)=>{R.push(a,sc.ends[k]);D.push(v.starts[k],v.ends[k]);});R.push(sc.dur);D.push(v.dur);
+  const td=warp(t,R,D);const [s,h]=SCENES[sc.v2](td,v);document.getElementById('svg').innerHTML=s;document.getElementById('html').innerHTML=h;
+  const o=Math.min(fi(t,0,.3),1-fi(t,sc.dur-.35,.35));document.getElementById('svg').style.opacity=o;document.getElementById('html').style.opacity=o;};
+</script></body></html>
