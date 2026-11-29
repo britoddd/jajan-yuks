@@ -11,11 +11,11 @@ import com.amdg.jajanyuks.data.VendorRepository
 import com.amdg.jajanyuks.domain.MAX_RADIUS_METERS
 import com.amdg.jajanyuks.domain.MIN_RADIUS_METERS
 import com.amdg.jajanyuks.domain.NEARBY_RADIUS_METERS
-import com.amdg.jajanyuks.domain.NearbyVendor
+import com.amdg.jajanyuks.domain.NearbyResult
 import com.amdg.jajanyuks.domain.RateLimiter
 import com.amdg.jajanyuks.domain.TESTING_ORDER_ANY_DISTANCE
 import com.amdg.jajanyuks.domain.distanceMeters
-import com.amdg.jajanyuks.domain.nearbyVendors
+import com.amdg.jajanyuks.domain.nearbyOrNearest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -44,11 +44,11 @@ class BuyerViewModel(repository: VendorRepository) : ViewModel() {
     private val areaSearches = RateLimiter(max = 5, windowMillis = 60_000)
 
     // `combine` recomputes the list whenever the vendors, the buyer, the area or the radius change.
-    val nearby: StateFlow<List<NearbyVendor>> =
+    val nearby: StateFlow<NearbyResult> =
         combine(repository.liveVendors(), _myLocation, _area, _radiusMeters) { vendors, me, area, radius ->
             val center = area ?: me
-            nearbyVendors(vendors, center?.lat, center?.lng, radiusMeters = radius)
-        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+            nearbyOrNearest(vendors, center?.lat, center?.lng, radius)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NearbyResult(emptyList(), widened = false))
 
     fun updateMyLocation(lat: Double, lng: Double) {
         _myLocation.value = LatLng(lat, lng)
@@ -68,7 +68,7 @@ class BuyerViewModel(repository: VendorRepository) : ViewModel() {
     fun canOrderFrom(vendorId: String): Boolean {
         if (TESTING_ORDER_ANY_DISTANCE) return true
         val me = _myLocation.value ?: return true // location unknown: don't block
-        val vendor = nearby.value.find { it.vendor.id == vendorId }?.vendor ?: return true
+        val vendor = nearby.value.vendors.find { it.vendor.id == vendorId }?.vendor ?: return true
         return distanceMeters(me.lat, me.lng, vendor.lat, vendor.lng) <= MAX_RADIUS_METERS
     }
 

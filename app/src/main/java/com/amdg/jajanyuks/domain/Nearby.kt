@@ -16,6 +16,24 @@ const val TESTING_ORDER_ANY_DISTANCE = true
 
 data class NearbyVendor(val vendor: Vendor, val distanceMeters: Double?)
 
+// widened = nobody was inside the radius, so `vendors` are the nearest ones at any distance.
+data class NearbyResult(val vendors: List<NearbyVendor>, val widened: Boolean)
+
+const val WIDE_RESULTS = 10 // how many nearest sellers to show when widening
+
+// Sellers inside the radius; if there are none, "go wide": the nearest WIDE_RESULTS sellers anywhere.
+fun nearbyOrNearest(
+    vendors: List<Vendor>,
+    lat: Double?,
+    lng: Double?,
+    radiusMeters: Double,
+    now: Long = System.currentTimeMillis(),
+): NearbyResult {
+    val inRadius = nearbyVendors(vendors, lat, lng, now, radiusMeters)
+    if (inRadius.isNotEmpty() || lat == null || lng == null) return NearbyResult(inRadius, widened = false)
+    return NearbyResult(nearbyVendors(vendors, lat, lng, now, Double.MAX_VALUE).take(WIDE_RESULTS), widened = true)
+}
+
 // Online vendors within `radiusMeters` of a point (the buyer, or a map area), closest first.
 // If the point is unknown, show every online vendor (without a distance).
 // ponytail: filters on the phone, fine for a few hundred live vendors; switch to a geohash query beyond that.
