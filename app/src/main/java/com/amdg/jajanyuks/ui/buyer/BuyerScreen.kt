@@ -6,6 +6,7 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -14,10 +15,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -39,6 +43,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.amdg.jajanyuks.R
+import com.amdg.jajanyuks.domain.MAX_RADIUS_METERS
+import com.amdg.jajanyuks.domain.MIN_RADIUS_METERS
 import com.amdg.jajanyuks.domain.NearbyVendor
 import com.amdg.jajanyuks.location.locationUpdates
 import com.amdg.jajanyuks.ui.components.formatDistance
@@ -64,7 +70,7 @@ private val JAKARTA = MapLatLng(-6.2, 106.8)
 
 @Composable
 fun BuyerScreen(
-    onOpenVendor: (String) -> Unit,
+    onOpenVendor: (vendorId: String, tooFar: Boolean) -> Unit,
     onOpenOrders: () -> Unit,
     onLogout: () -> Unit,
     viewModel: BuyerViewModel = viewModel(factory = BuyerViewModel.Factory),
@@ -72,6 +78,10 @@ fun BuyerScreen(
     val context = LocalContext.current
     val nearby by viewModel.nearby.collectAsStateWithLifecycle()
     val me by viewModel.myLocation.collectAsStateWithLifecycle()
+    val radius by viewModel.radiusMeters.collectAsStateWithLifecycle()
+    val area by viewModel.area.collectAsStateWithLifecycle()
+    val message by viewModel.message.collectAsStateWithLifecycle()
+    val openVendor = { id: String -> onOpenVendor(id, !viewModel.canOrderFrom(id)) }
 
     var hasPermission by remember {
         mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED)
@@ -98,7 +108,14 @@ fun BuyerScreen(
     Column(Modifier.fillMaxSize()) {
         // weight(1f) gives the map all the height the list below doesn't use.
         Box(Modifier.weight(1f)) {
-            VendorMap(nearby = nearby, me = me, onOpenVendor = onOpenVendor)
+            VendorMap(
+                nearby = nearby,
+                me = me,
+                followingMe = area == null,
+                onOpenVendor = openVendor,
+                onSearchHere = viewModel::searchArea,
+                onBackToMe = viewModel::backToMyLocation,
+            )
             FilledTonalButton(onClick = onOpenOrders, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)) {
                 Text(stringResource(R.string.my_orders))
             }
@@ -106,21 +123,56 @@ fun BuyerScreen(
                 Text(stringResource(R.string.logout))
             }
         }
-        NearbyList(nearby, hasPermission, onOpenVendor, Modifier.weight(0.6f))
+        NearbyList(
+            nearby = nearby,
+            hasPermission = hasPermission,
+            radius = radius,
+            browsingArea = area != null,
+            onRadiusChange = viewModel::setRadius,
+            onOpenVendor = openVendor,
+            modifier = Modifier.weight(0.7f),
+        )
+    }
+
+    message?.let {
+        AlertDialog(
+            onDismissRequest = viewModel::messageShown,
+            text = { Text(stringResource(it)) },
+            confirmButton = { TextButton(onClick = viewModel::messageShown) { Text(stringResource(R.string.ok)) } },
+        )
     }
 }
 
 @Composable
-private fun NearbyList(nearby: List<NearbyVendor>, hasPermission: Boolean, onOpenVendor: (String) -> Unit, modifier: Modifier) {
+private fun NearbyList(
+    nearby: List<NearbyVendor>,
+    hasPermission: Boolean,
+    radius: Double,
+    browsingArea: Boolean,
+    onRadiusChange: (Double) -> Unit,
+    onOpenVendor: (String) -> Unit,
+    modifier: Modifier,
+) {
     val defaultName = stringResource(R.string.vendor_default_name)
     Column(modifier.fillMaxWidth()) {
         Text(
-            stringResource(R.string.nearby_title),
+            stringResource(
+                if (browsingArea) R.string.nearby_title_area else R.string.nearby_title,
+                formatDistance(radius),
+            ),
             style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
+        )
+        // 0.5 to 5 km in 0.5 km steps: `steps` counts the stops between the two ends.
+        Slider(
+            value = radius.toFloat(),
+            onValueChange = { onRadiusChange(it.toDouble()) },
+            valueRange = MIN_RADIUS_METERS.toFloat()..MAX_RADIUS_METERS.toFloat(),
+            steps = 8,
+            modifier = Modifier.padding(horizontal = 16.dp),
         )
         when {
-            !hasPermission -> Text(stringResource(R.string.location_needed), Modifier.padding(horizontal = 16.dp))
+            !browsingArea && !hasPermission -> Text(stringResource(R.string.location_needed), Modifier.padding(horizontal = 16.dp))
             nearby.isEmpty() -> Text(stringResource(R.string.nearby_empty), Modifier.padding(horizontal = 16.dp))
         }
         LazyColumn {
@@ -138,7 +190,14 @@ private fun NearbyList(nearby: List<NearbyVendor>, hasPermission: Boolean, onOpe
 }
 
 @Composable
-private fun VendorMap(nearby: List<NearbyVendor>, me: LatLng?, onOpenVendor: (String) -> Unit) {
+private fun VendorMap(
+    nearby: List<NearbyVendor>,
+    me: LatLng?,
+    followingMe: Boolean,
+    onOpenVendor: (String) -> Unit,
+    onSearchHere: (LatLng) -> Unit,
+    onBackToMe: () -> Unit,
+) {
     val context = LocalContext.current
     val defaultName = stringResource(R.string.vendor_default_name)
     val mapView = remember { MapView(context) }
@@ -148,7 +207,10 @@ private fun VendorMap(nearby: List<NearbyVendor>, me: LatLng?, onOpenVendor: (St
     val openVendor by rememberUpdatedState(onOpenVendor)
 
     MapViewLifecycle(mapView)
+    // Back on "my location": center the map on the buyer again.
+    LaunchedEffect(followingMe) { if (followingMe) centered = false }
 
+    Box(Modifier.fillMaxSize()) {
     // AndroidView embeds a classic Android View (MapLibre's MapView) inside Compose.
     AndroidView(
         modifier = Modifier.fillMaxSize(),
@@ -194,9 +256,20 @@ private fun VendorMap(nearby: List<NearbyVendor>, me: LatLng?, onOpenVendor: (St
             mapView
         },
     )
+        // Search around wherever the map is pointing now (e.g. another city).
+        Row(
+            Modifier.align(Alignment.BottomCenter).padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilledTonalButton(onClick = {
+                map?.cameraPosition?.target?.let { onSearchHere(LatLng(it.latitude, it.longitude)) }
+            }) { Text(stringResource(R.string.search_here)) }
+            if (!followingMe) FilledTonalButton(onClick = onBackToMe) { Text(stringResource(R.string.back_to_me)) }
+        }
+    }
 
     // Re-runs whenever the vendors, the buyer's location or the map change: redraw the dots.
-    LaunchedEffect(map, nearby, me) {
+    LaunchedEffect(map, nearby, me, centered) {
         val m = map ?: return@LaunchedEffect
         val style = m.style ?: return@LaunchedEffect
         val features = nearby.map { (v, _) ->
@@ -209,9 +282,9 @@ private fun VendorMap(nearby: List<NearbyVendor>, me: LatLng?, onOpenVendor: (St
         val meFeatures = listOfNotNull(me?.let { Feature.fromGeometry(Point.fromLngLat(it.lng, it.lat)) })
         style.getSourceAs<GeoJsonSource>(ME)?.setGeoJson(FeatureCollection.fromFeatures(meFeatures))
 
-        // Center once: on the buyer if known, otherwise on the first vendor.
+        // Center once (and again after "back to my location"): on the buyer if known, else the first vendor.
         val target = me?.let { MapLatLng(it.lat, it.lng) } ?: nearby.firstOrNull()?.let { MapLatLng(it.vendor.lat, it.vendor.lng) }
-        if (!centered && target != null) {
+        if (!centered && followingMe && target != null) {
             m.cameraPosition = CameraPosition.Builder().target(target).zoom(15.0).build()
             centered = true
         }

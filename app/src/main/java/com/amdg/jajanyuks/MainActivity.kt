@@ -29,7 +29,8 @@ import kotlinx.serialization.Serializable
 @Serializable object RegisterRoute
 @Serializable object SellerRoute
 @Serializable object BuyerRoute
-@Serializable data class VendorDetailRoute(val vendorId: String) // a route that carries an argument
+// A route that carries arguments. tooFar = the buyer is more than 5 km away: they can look but not order.
+@Serializable data class VendorDetailRoute(val vendorId: String, val tooFar: Boolean = false)
 @Serializable data class OrderRoute(val orderId: String)
 @Serializable object MyOrdersRoute
 
@@ -61,7 +62,7 @@ class MainActivity : ComponentActivity() {
                         composable<SellerRoute> { SellerScreen(onLogout = logout) }
                         composable<BuyerRoute> {
                             BuyerScreen(
-                                onOpenVendor = { nav.navigate(VendorDetailRoute(it)) },
+                                onOpenVendor = { id, tooFar -> nav.navigate(VendorDetailRoute(id, tooFar)) },
                                 onOpenOrders = { nav.navigate(MyOrdersRoute) },
                                 onLogout = logout,
                             )

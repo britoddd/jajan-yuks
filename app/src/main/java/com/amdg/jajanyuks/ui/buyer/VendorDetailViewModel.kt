@@ -26,7 +26,9 @@ import kotlinx.coroutines.launch
 
 class VendorDetailViewModel(savedState: SavedStateHandle, private val container: AppContainer) : ViewModel() {
     // The vendor id comes from the navigation route (VendorDetailRoute).
-    private val vendorId = savedState.toRoute<VendorDetailRoute>().vendorId
+    private val route = savedState.toRoute<VendorDetailRoute>()
+    private val vendorId = route.vendorId
+    val tooFar = route.tooFar
 
     val vendor: StateFlow<Vendor?> = container.vendorRepository.vendor(vendorId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
