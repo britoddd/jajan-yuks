@@ -13,23 +13,32 @@ import com.amdg.jajanyuks.JajanYuksApp
 import com.amdg.jajanyuks.VendorDetailRoute
 import com.amdg.jajanyuks.domain.MenuItem
 import com.amdg.jajanyuks.domain.OrderLine
+import com.amdg.jajanyuks.domain.RatingSummary
 import com.amdg.jajanyuks.domain.Vendor
+import com.amdg.jajanyuks.domain.summarizeRatings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 class VendorDetailViewModel(savedState: SavedStateHandle, private val container: AppContainer) : ViewModel() {
     // The vendor id comes from the navigation route (VendorDetailRoute).
-    private val vendorId = savedState.toRoute<VendorDetailRoute>().vendorId
+    private val route = savedState.toRoute<VendorDetailRoute>()
+    private val vendorId = route.vendorId
+    val tooFar = route.tooFar
 
     val vendor: StateFlow<Vendor?> = container.vendorRepository.vendor(vendorId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val menu: StateFlow<List<MenuItem>> = container.vendorRepository.menu(vendorId)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    // `::summarizeRatings` passes the function itself to `map`, like `{ summarizeRatings(it) }`.
+    val rating: StateFlow<RatingSummary?> = container.vendorRepository.ratings(vendorId).map(::summarizeRatings)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     // Cart: menu item id -> quantity the buyer wants.
     private val _cart = MutableStateFlow<Map<String, Int>>(emptyMap())

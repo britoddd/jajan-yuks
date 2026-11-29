@@ -27,6 +27,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.amdg.jajanyuks.R
 import com.amdg.jajanyuks.domain.MenuItem
 import com.amdg.jajanyuks.domain.isOnline
+import com.amdg.jajanyuks.ui.components.RatingSummaryText
 import com.amdg.jajanyuks.ui.components.formatRupiah
 
 @Composable
@@ -39,7 +40,9 @@ fun VendorDetailScreen(
     val menu by viewModel.menu.collectAsStateWithLifecycle()
     val cart by viewModel.cart.collectAsStateWithLifecycle()
     val placing by viewModel.placing.collectAsStateWithLifecycle()
-    val canOrder = vendor?.isOnline() == true
+    val rating by viewModel.rating.collectAsStateWithLifecycle()
+    val online = vendor?.isOnline() == true
+    val canOrder = online && !viewModel.tooFar
     val total = menu.sumOf { it.price * (cart[it.id] ?: 0) }
 
     Column(Modifier.fillMaxSize()) {
@@ -57,10 +60,14 @@ fun VendorDetailScreen(
                 } else {
                     Column {
                         Text(v.name ?: stringResource(R.string.vendor_default_name), style = MaterialTheme.typography.headlineSmall)
+                        RatingSummaryText(rating)
                         Text(
-                            stringResource(if (canOrder) R.string.vendor_live else R.string.vendor_offline),
-                            color = if (canOrder) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                            stringResource(if (online) R.string.vendor_live else R.string.vendor_offline),
+                            color = if (online) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
                         )
+                        if (online && viewModel.tooFar) {
+                            Text(stringResource(R.string.too_far_to_order), color = MaterialTheme.colorScheme.error)
+                        }
                         v.statusText?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
                         v.updatedAt?.let {
                             Text(stringResource(R.string.updated_at, DateUtils.getRelativeTimeSpanString(it).toString()))

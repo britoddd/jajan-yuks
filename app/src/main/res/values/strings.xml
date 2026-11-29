@@ -44,7 +44,12 @@
 
     <!-- Buyer -->
     <string name="vendor_default_name">Penjual</string>
-    <string name="nearby_title">Penjual live dalam 1 km</string>
+    <string name="nearby_title">Penjual live dalam %1$s</string>
+    <string name="nearby_title_area">Penjual live di area peta (%1$s)</string>
+    <string name="search_here">Cari di area ini</string>
+    <string name="back_to_me">Kembali ke lokasiku</string>
+    <string name="search_too_often">Terlalu sering mencari area. Coba lagi dalam 1 menit.</string>
+    <string name="too_far_to_order">Kamu lebih dari 5 km dari penjual ini, jadi hanya bisa melihat menunya.</string>
     <string name="nearby_empty">Belum ada penjual live di sekitarmu.</string>
     <string name="location_needed">Izinkan akses lokasi untuk melihat penjual terdekat.</string>
     <string name="back">← Kembali</string>
@@ -80,6 +85,15 @@
     <string name="order_ready_channel">Pesanan siap</string>
     <string name="order_ready_title">Pesananmu siap diambil!</string>
     <string name="order_ready_text">Jalan ke %1$s untuk mengambil pesananmu.</string>
+
+    <!-- Ratings -->
+    <string name="rating_summary">★ %1$s · %2$d rating</string>
+    <string name="rating_none">Belum ada rating</string>
+    <string name="seller_rating_title">Rating tokomu</string>
+    <string name="rate_title">Beri rating untuk penjual ini</string>
+    <string name="rate_send">Kirim rating</string>
+    <string name="rate_thanks">Terima kasih! Rating kamu: %1$s</string>
+    <string name="rate_star_desc">%1$d bintang</string>
 
     <!-- Voice update -->
     <string name="voice_button">🎤 Update stok/status lewat suara</string>

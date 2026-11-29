@@ -1,0 +1,163 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="640" viewBox="0 0 1800 640">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&amp;display=block');
+      text { font-family: Roboto, 'Segoe UI', Arial, sans-serif; }
+      .h1 { font-size: 28px; font-weight: 700; fill: #202124; }
+      .h1sub { font-size: 16px; fill: #5f6368; }
+      .lane { font-size: 20px; font-weight: 700; }
+      .lanesub { font-size: 13px; fill: #5f6368; }
+      .ct { font-size: 16px; font-weight: 500; fill: #202124; }
+      .cx { font-size: 13.5px; fill: #3c4043; }
+      .pill { font-size: 13.5px; font-weight: 500; fill: #8a4b00; }
+      .stage { font-size: 12px; font-weight: 700; fill: #9aa0a6; letter-spacing: 1px; }
+      .voice { font-size: 14px; fill: #7627bb; }
+      .card { fill: #ffffff; stroke: #dadce0; stroke-width: 1; }
+    </style>
+    <filter id="sh" x="-5%" y="-5%" width="110%" height="120%">
+      <feDropShadow dx="0" dy="1" stdDeviation="2" flood-color="#000" flood-opacity="0.10"/>
+    </filter>
+    <marker id="ag" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#5f6368"/></marker>
+    <marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1a73e8"/></marker>
+  </defs>
+
+  <rect width="1800" height="640" fill="#ffffff"/>
+
+  <text x="40" y="56" class="h1">JajanYuks — User Journey</text>
+  <text x="40" y="84" class="h1sub">Time runs left to right; arrows show which step sends data to the other side</text>
+
+  <!-- stage numbers -->
+  <g class="stage" text-anchor="middle">
+    <text x="330" y="112">1 · SIGN UP</text>
+    <text x="550" y="112">2 · PREPARE</text>
+    <text x="770" y="112">3 · GO LIVE</text>
+    <text x="990" y="112">4 · ORDER</text>
+    <text x="1210" y="112">5 · READY</text>
+    <text x="1430" y="112">6 · PICK UP</text>
+    <text x="1650" y="112">7 · STOP SELLING</text>
+  </g>
+
+  <!-- ===== Vendor lane ===== -->
+  <rect x="40" y="124" width="1720" height="184" rx="14" fill="#e8f0fe" stroke="#aecbfa"/>
+  <path d="M54 124 H200 V308 H54 a14 14 0 0 1 -14 -14 V138 a14 14 0 0 1 14 -14z" fill="#d2e3fc"/>
+  <text x="120" y="210" class="lane" fill="#1967d2" text-anchor="middle">Vendor</text>
+  <text x="120" y="232" class="lanesub" text-anchor="middle">Seller app</text>
+
+  <!-- voice bar -->
+  <rect x="452" y="136" width="1296" height="34" rx="17" fill="#f3e8fd" stroke="#9334e6" stroke-dasharray="6 4"/>
+  <text x="1100" y="158" class="voice" text-anchor="middle"><tspan font-weight="700">Anytime while selling:</tspan> update stock or status by voice — Gemini proposes the change, the vendor confirms before it is saved</text>
+
+  <g filter="url(#sh)">
+    <rect x="232" y="182" width="196" height="104" rx="12" class="card"/>
+    <rect x="452" y="182" width="196" height="104" rx="12" class="card"/>
+    <rect x="672" y="182" width="196" height="104" rx="12" class="card" stroke="#1a73e8" stroke-width="2"/>
+    <rect x="892" y="182" width="196" height="104" rx="12" class="card"/>
+    <rect x="1112" y="182" width="196" height="104" rx="12" class="card"/>
+    <rect x="1332" y="182" width="196" height="104" rx="12" class="card"/>
+    <rect x="1552" y="182" width="196" height="104" rx="12" class="card"/>
+  </g>
+  <text x="250" y="214" class="ct">Register</text>
+  <text x="250" y="240" class="cx">Email + password</text>
+  <text x="250" y="262" class="cx" fill="#9334e6">Planned: KTP check</text>
+
+  <text x="470" y="214" class="ct">Set up menu</text>
+  <text x="470" y="240" class="cx">Items, prices, stock</text>
+
+  <text x="690" y="214" class="ct">Go Live</text>
+  <text x="690" y="240" class="cx">Location shared</text>
+  <text x="690" y="262" class="cx">automatically</text>
+
+  <text x="910" y="214" class="ct">Accept order</text>
+  <text x="910" y="240" class="cx">Stock deducted in</text>
+  <text x="910" y="262" class="cx">one transaction</text>
+
+  <text x="1130" y="214" class="ct">Mark ready</text>
+  <text x="1130" y="240" class="cx">Taps “Siap diambil”</text>
+
+  <text x="1350" y="214" class="ct">Hand over</text>
+  <text x="1350" y="240" class="cx">Paid in person</text>
+  <text x="1350" y="262" class="cx">Order completed</text>
+
+  <text x="1570" y="214" class="ct">Stop selling</text>
+  <text x="1570" y="240" class="cx">Taps “Berhenti Jualan”</text>
+
+  <!-- ===== Cloud lane ===== -->
+  <rect x="40" y="324" width="1720" height="104" rx="14" fill="#fef7e0" stroke="#fdd663"/>
+  <path d="M54 324 H200 V428 H54 a14 14 0 0 1 -14 -14 V338 a14 14 0 0 1 14 -14z" fill="#feefc3"/>
+  <text x="120" y="370" class="lane" fill="#b06000" text-anchor="middle">Cloud</text>
+  <text x="120" y="392" class="lanesub" text-anchor="middle">Firebase</text>
+
+  <g fill="#ffffff" stroke="#fdd663" stroke-width="1.5">
+    <rect x="232" y="356" width="196" height="40" rx="20"/>
+    <rect x="452" y="356" width="196" height="40" rx="20"/>
+    <rect x="672" y="356" width="196" height="40" rx="20" stroke="#1a73e8" stroke-width="2"/>
+    <rect x="892" y="356" width="196" height="40" rx="20"/>
+    <rect x="1112" y="356" width="196" height="40" rx="20"/>
+    <rect x="1332" y="356" width="196" height="40" rx="20"/>
+    <rect x="1552" y="356" width="196" height="40" rx="20"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="330" y="381" class="pill">Account + role</text>
+    <text x="550" y="381" class="pill">Menu + stock</text>
+    <text x="770" y="381" class="pill" fill="#1967d2">Live location</text>
+    <text x="990" y="381" class="pill">PENDING → ACCEPTED</text>
+    <text x="1210" y="381" class="pill">READY</text>
+    <text x="1430" y="381" class="pill">COMPLETED</text>
+    <text x="1650" y="381" class="pill">Offline</text>
+  </g>
+
+  <!-- ===== Buyer lane ===== -->
+  <rect x="40" y="444" width="1720" height="168" rx="14" fill="#e6f4ea" stroke="#a8dab5"/>
+  <path d="M54 444 H200 V612 H54 a14 14 0 0 1 -14 -14 V458 a14 14 0 0 1 14 -14z" fill="#ceead6"/>
+  <text x="120" y="522" class="lane" fill="#137333" text-anchor="middle">Buyer</text>
+  <text x="120" y="544" class="lanesub" text-anchor="middle">Buyer app</text>
+
+  <g filter="url(#sh)">
+    <rect x="232" y="476" width="196" height="104" rx="12" class="card"/>
+    <rect x="672" y="476" width="196" height="104" rx="12" class="card" stroke="#1a73e8" stroke-width="2"/>
+    <rect x="892" y="476" width="196" height="104" rx="12" class="card"/>
+    <rect x="1112" y="476" width="196" height="104" rx="12" class="card"/>
+    <rect x="1332" y="476" width="196" height="104" rx="12" class="card"/>
+    <rect x="1552" y="476" width="196" height="104" rx="12" class="card"/>
+  </g>
+  <text x="250" y="508" class="ct">Register</text>
+  <text x="250" y="534" class="cx">Email + password</text>
+  <text x="250" y="556" class="cx" fill="#9334e6">Planned: phone via SMS</text>
+
+  <text x="690" y="508" class="ct">See nearby vendors</text>
+  <text x="690" y="534" class="cx">Within 1 km on the map</text>
+  <text x="690" y="556" class="cx">Live stock and status</text>
+
+  <text x="910" y="508" class="ct">Place order</text>
+  <text x="910" y="534" class="cx">Pick items and quantity</text>
+  <text x="910" y="556" class="cx">Can cancel while pending</text>
+
+  <text x="1130" y="508" class="ct">Get notified</text>
+  <text x="1130" y="534" class="cx">“Pesananmu siap</text>
+  <text x="1130" y="556" class="cx">diambil!”</text>
+
+  <text x="1350" y="508" class="ct">Walk over, pick up</text>
+  <text x="1350" y="534" class="cx">Directions to vendor</text>
+  <text x="1350" y="556" class="cx">Pay in person</text>
+
+  <text x="1570" y="508" class="ct">Vendor leaves map</text>
+  <text x="1570" y="534" class="cx">Hidden from buyers</text>
+
+  <!-- ===== Arrows ===== -->
+  <g stroke="#5f6368" stroke-width="2" fill="none">
+    <path d="M330 286 V354" marker-end="url(#ag)"/>
+    <path d="M330 474 V398" marker-end="url(#ag)"/>
+    <path d="M550 286 V354" marker-end="url(#ag)"/>
+    <path d="M990 474 V398" marker-end="url(#ag)"/>
+    <path d="M990 356 V288" marker-end="url(#ag)"/>
+    <path d="M1210 286 V354" marker-end="url(#ag)"/>
+    <path d="M1210 396 V474" marker-end="url(#ag)"/>
+    <path d="M1430 286 V354" marker-end="url(#ag)"/>
+    <path d="M1650 286 V354" marker-end="url(#ag)"/>
+    <path d="M1650 396 V474" marker-end="url(#ag)"/>
+  </g>
+  <g stroke="#1a73e8" stroke-width="3" fill="none">
+    <path d="M770 286 V352" marker-end="url(#ab)"/>
+    <path d="M770 396 V472" marker-end="url(#ab)"/>
+  </g>
+</svg>

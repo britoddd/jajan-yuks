@@ -11,6 +11,7 @@ import androidx.navigation.toRoute
 import com.amdg.jajanyuks.AppContainer
 import com.amdg.jajanyuks.JajanYuksApp
 import com.amdg.jajanyuks.OrderRoute
+import com.amdg.jajanyuks.domain.MAX_STARS
 import com.amdg.jajanyuks.domain.Order
 import com.amdg.jajanyuks.domain.OrderStatus
 import com.amdg.jajanyuks.domain.Vendor
@@ -35,6 +36,18 @@ class OrderViewModel(savedState: SavedStateHandle, private val container: AppCon
     val vendor: StateFlow<Vendor?> = order.map { it?.vendorId }.distinctUntilChanged()
         .flatMapLatest { id -> if (id == null) flowOf(null) else container.vendorRepository.vendor(id) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    // Stars this buyer gave for this order (null = not rated yet).
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val myRating: StateFlow<Int?> = order.map { it?.vendorId }.distinctUntilChanged()
+        .flatMapLatest { id -> if (id == null) flowOf(null) else container.vendorRepository.ratingForOrder(id, orderId) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    // Only a completed order can be rated (the Security Rules check this too).
+    fun rate(stars: Int) {
+        val o = order.value ?: return
+        if (o.status == OrderStatus.COMPLETED && stars in 1..MAX_STARS) container.vendorRepository.rate(o.vendorId, orderId, stars)
+    }
 
     fun cancel() {
         if (order.value?.status == OrderStatus.PENDING) container.orderRepository.setStatus(orderId, OrderStatus.CANCELLED)

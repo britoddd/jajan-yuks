@@ -19,6 +19,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -29,6 +32,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.amdg.jajanyuks.R
 import com.amdg.jajanyuks.domain.OrderStatus
 import com.amdg.jajanyuks.ui.components.OrderLines
+import com.amdg.jajanyuks.ui.components.StarPicker
+import com.amdg.jajanyuks.ui.components.starsText
 import com.amdg.jajanyuks.ui.components.formatRupiah
 import com.amdg.jajanyuks.ui.components.orderStatusColor
 import com.amdg.jajanyuks.ui.components.orderStatusLabel
@@ -37,6 +42,7 @@ import com.amdg.jajanyuks.ui.components.orderStatusLabel
 fun OrderScreen(onBack: () -> Unit, viewModel: OrderViewModel = viewModel(factory = OrderViewModel.Factory)) {
     val order by viewModel.order.collectAsStateWithLifecycle()
     val vendor by viewModel.vendor.collectAsStateWithLifecycle()
+    val myRating by viewModel.myRating.collectAsStateWithLifecycle()
     val context = LocalContext.current
 
     LazyColumn(
@@ -55,6 +61,7 @@ fun OrderScreen(onBack: () -> Unit, viewModel: OrderViewModel = viewModel(factor
             Text(orderStatusLabel(o.status), style = MaterialTheme.typography.titleLarge, color = orderStatusColor(o.status))
         }
         item { Card(Modifier.fillMaxWidth()) { Column(Modifier.padding(16.dp)) { OrderLines(o) } } }
+        if (o.status == OrderStatus.COMPLETED) item { RateCard(myRating, onRate = viewModel::rate) }
 
         // Walking directions to where the seller is right now, in Google Maps (free, no API key).
         val v = vendor
@@ -73,6 +80,26 @@ fun OrderScreen(onBack: () -> Unit, viewModel: OrderViewModel = viewModel(factor
             item {
                 OutlinedButton(onClick = viewModel::cancel, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.cancel_order))
+                }
+            }
+        }
+    }
+}
+
+// After pickup: pick 1-5 stars and send once; afterwards show the stars that were given.
+@Composable
+private fun RateCard(myRating: Int?, onRate: (Int) -> Unit) {
+    // `rememberSaveable` keeps the picked stars when the screen rotates.
+    var picked by rememberSaveable { mutableIntStateOf(0) }
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            if (myRating != null) {
+                Text(stringResource(R.string.rate_thanks, starsText(myRating)), style = MaterialTheme.typography.titleMedium)
+            } else {
+                Text(stringResource(R.string.rate_title), style = MaterialTheme.typography.titleMedium)
+                StarPicker(selected = picked, onSelect = { picked = it })
+                Button(onClick = { onRate(picked) }, enabled = picked > 0, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.rate_send))
                 }
             }
         }

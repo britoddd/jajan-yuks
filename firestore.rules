@@ -21,6 +21,21 @@ service cloud.firestore {
           && request.resource.data.price is int && request.resource.data.price > 0
           && request.resource.data.stock is int && request.resource.data.stock >= 0;
       }
+
+      // Ratings: doc id = order id. Anyone signed in can read. Only that order's buyer can rate,
+      // only once it is COMPLETED, 1-5 stars. No update or delete, so one rating per order, never edited.
+      // No buyer id is stored, so ratings stay anonymous to other users.
+      match /ratings/{orderId} {
+        allow read: if request.auth != null;
+        allow create: if request.auth != null
+          && request.resource.data.keys().hasOnly(['stars', 'createdAt'])
+          && request.resource.data.stars is int
+          && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+          && request.resource.data.createdAt == request.time
+          && get(/databases/$(database)/documents/orders/$(orderId)).data.buyerId == request.auth.uid
+          && get(/databases/$(database)/documents/orders/$(orderId)).data.vendorId == vendorId
+          && get(/databases/$(database)/documents/orders/$(orderId)).data.status == 'COMPLETED';
+      }
     }
     // Orders: only the buyer and the seller of an order can see it.
     match /orders/{orderId} {
