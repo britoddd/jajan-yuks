@@ -178,7 +178,6 @@ private fun NearbyList(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         color = MaterialTheme.colorScheme.surface,
-        shadowElevation = 4.dp,
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
             Text(
