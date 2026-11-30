@@ -1,7 +1,10 @@
 package com.amdg.jajanyuks.ui.buyer
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
+import android.location.Address
+import android.location.Geocoder
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -25,6 +28,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.ReceiptLong
@@ -80,12 +84,18 @@ import com.amdg.jajanyuks.domain.NearbyVendor
 import com.amdg.jajanyuks.location.locationUpdates
 import com.amdg.jajanyuks.ui.components.AccountTab
 import com.amdg.jajanyuks.ui.components.JajanCard
+import com.amdg.jajanyuks.ui.components.JajanLogo
 import com.amdg.jajanyuks.ui.components.LogoutConfirmDialog
 import com.amdg.jajanyuks.ui.components.LogoutNavItem
 import com.amdg.jajanyuks.ui.components.StatusBadge
 import com.amdg.jajanyuks.ui.components.formatDistance
 import com.amdg.jajanyuks.ui.theme.JajanTheme
 import com.amdg.jajanyuks.ui.theme.Spacing
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import java.util.Locale
+import kotlin.coroutines.resume
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng as MapLatLng
 import org.maplibre.android.maps.MapLibreMap
@@ -150,6 +160,11 @@ fun BuyerScreen(
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
     val focusManager = LocalFocusManager.current
     val isSearching = searchFocused || searchQuery.isNotEmpty()
+    val displayPoint = area ?: me
+    var locationName by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(displayPoint) {
+        locationName = displayPoint?.let { reverseGeocode(context, it.lat, it.lng) }
+    }
 
     BackHandler(enabled = selectedTab == 0 && isSearching) {
         searchQuery = ""
@@ -169,6 +184,7 @@ fun BuyerScreen(
     }
 
     Scaffold(
+        contentWindowInsets = WindowInsets(0),
         bottomBar = {
             Column {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -206,10 +222,37 @@ fun BuyerScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(MaterialTheme.colorScheme.surface)
-                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                            .padding(start = Spacing.md, end = Spacing.md, top = Spacing.xxs, bottom = Spacing.sm),
                         verticalArrangement = Arrangement.spacedBy(Spacing.xs),
                     ) {
                         if (!isSearching) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
+                            ) {
+                                Icon(
+                                    Icons.Rounded.LocationOn,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        stringResource(if (area != null) R.string.map_area_label else R.string.your_location),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                    Text(
+                                        locationName ?: stringResource(
+                                            if (displayPoint == null) R.string.location_loading else R.string.location_active,
+                                        ),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                JajanLogo(size = 40.dp, shape = MaterialTheme.shapes.extraSmall)
+                            }
                             Text(
                                 stringResource(R.string.buyer_greeting),
                                 style = MaterialTheme.typography.headlineSmall,
@@ -586,4 +629,26 @@ private fun MapViewLifecycle(mapView: MapView) {
             if (state.isAtLeast(Lifecycle.State.CREATED)) mapView.onDestroy()
         }
     }
+}
+
+// Turns GPS coordinates into a short neighborhood + city label using Android's built-in Geocoder.
+private suspend fun reverseGeocode(context: Context, lat: Double, lng: Double): String? = withContext(Dispatchers.IO) {
+    if (!Geocoder.isPresent()) return@withContext null
+    val geocoder = Geocoder(context, Locale.forLanguageTag("id-ID"))
+    val address: Address? = runCatching {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            suspendCancellableCoroutine { cont ->
+                geocoder.getFromLocation(lat, lng, 1) { list ->
+                    if (cont.isActive) cont.resume(list.firstOrNull())
+                }
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            geocoder.getFromLocation(lat, lng, 1)?.firstOrNull()
+        }
+    }.getOrNull()
+    listOfNotNull(address?.subLocality ?: address?.thoroughfare, address?.subAdminArea ?: address?.locality)
+        .distinct()
+        .joinToString(", ")
+        .ifBlank { null }
 }
