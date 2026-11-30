@@ -5,23 +5,36 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Storefront
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -30,14 +43,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
@@ -51,7 +68,13 @@ import com.amdg.jajanyuks.domain.MAX_RADIUS_METERS
 import com.amdg.jajanyuks.domain.MIN_RADIUS_METERS
 import com.amdg.jajanyuks.domain.NearbyVendor
 import com.amdg.jajanyuks.location.locationUpdates
+import com.amdg.jajanyuks.ui.components.AccountTab
+import com.amdg.jajanyuks.ui.components.JajanCard
+import com.amdg.jajanyuks.ui.components.LogoutConfirmDialog
+import com.amdg.jajanyuks.ui.components.LogoutNavItem
+import com.amdg.jajanyuks.ui.components.StatusBadge
 import com.amdg.jajanyuks.ui.components.formatDistance
+import com.amdg.jajanyuks.ui.theme.JajanTheme
 import com.amdg.jajanyuks.ui.theme.Spacing
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng as MapLatLng
@@ -76,7 +99,7 @@ private val JAKARTA = MapLatLng(-6.2, 106.8)
 @Composable
 fun BuyerScreen(
     onOpenVendor: (vendorId: String, tooFar: Boolean) -> Unit,
-    onOpenOrders: () -> Unit,
+    onOpenOrder: (orderId: String) -> Unit,
     onLogout: () -> Unit,
     viewModel: BuyerViewModel = viewModel(factory = BuyerViewModel.Factory),
 ) {
@@ -111,45 +134,86 @@ fun BuyerScreen(
         if (hasPermission) context.locationUpdates(30_000).collect { viewModel.updateMyLocation(it.latitude, it.longitude) }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        // weight(1f) gives the map all the height the list below doesn't use.
-        Box(Modifier.weight(1f)) {
-            VendorMap(
-                nearby = nearby,
-                me = me,
-                followingMe = area == null,
-                onOpenVendor = openVendor,
-                onSearchHere = viewModel::searchArea,
-                onBackToMe = viewModel::backToMyLocation,
-            )
-            val mapButtonColors = ButtonDefaults.filledTonalButtonColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface,
-            )
-            FilledTonalButton(
-                onClick = onOpenOrders,
-                colors = mapButtonColors,
-                modifier = Modifier.align(Alignment.TopStart).padding(Spacing.sm),
-            ) {
-                Text(stringResource(R.string.my_orders))
+    var selectedTab by rememberSaveable { mutableIntStateOf(0) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var confirmLogout by rememberSaveable { mutableStateOf(false) }
+
+    Scaffold(
+        bottomBar = {
+            Column {
+                HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                NavigationBar(
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    windowInsets = WindowInsets(0),
+                ) {
+                    NavigationBarItem(
+                        selected = selectedTab == 0,
+                        onClick = { selectedTab = 0 },
+                        icon = { Icon(Icons.Rounded.Map, contentDescription = null) },
+                        label = { Text(stringResource(R.string.tab_map)) },
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 1,
+                        onClick = { selectedTab = 1 },
+                        icon = { Icon(Icons.Rounded.ReceiptLong, contentDescription = null) },
+                        label = { Text(stringResource(R.string.tab_orders)) },
+                    )
+                    NavigationBarItem(
+                        selected = selectedTab == 2,
+                        onClick = { selectedTab = 2 },
+                        icon = { Icon(Icons.Rounded.Person, contentDescription = null) },
+                        label = { Text(stringResource(R.string.tab_account)) },
+                    )
+                    LogoutNavItem(onClick = { confirmLogout = true })
+                }
             }
-            FilledTonalButton(
-                onClick = onLogout,
-                colors = mapButtonColors,
-                modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.sm),
-            ) {
-                Text(stringResource(R.string.logout))
+        },
+    ) { innerPadding ->
+        Box(Modifier.fillMaxSize().padding(innerPadding)) {
+            when (selectedTab) {
+                0 -> Column(Modifier.fillMaxSize()) {
+                    // weight(1f) gives the map all the height the list below doesn't use.
+                    Box(Modifier.weight(1f)) {
+                        VendorMap(
+                            nearby = nearby,
+                            me = me,
+                            followingMe = area == null,
+                            onOpenVendor = openVendor,
+                            onSearchHere = viewModel::searchArea,
+                            onBackToMe = viewModel::backToMyLocation,
+                        )
+                    }
+                    NearbyList(
+                        nearby = nearby,
+                        query = searchQuery,
+                        onQueryChange = { searchQuery = it },
+                        hasPermission = hasPermission,
+                        widened = result.widened,
+                        radius = radius,
+                        browsingArea = area != null,
+                        onRadiusChange = viewModel::setRadius,
+                        onOpenVendor = openVendor,
+                        modifier = Modifier.weight(0.85f),
+                    )
+                }
+                1 -> MyOrdersScreen(
+                    onBack = { selectedTab = 0 },
+                    onOpenOrder = onOpenOrder,
+                    showBack = false,
+                )
+                2 -> AccountTab()
             }
         }
-        NearbyList(
-            nearby = nearby,
-            hasPermission = hasPermission,
-            widened = result.widened,
-            radius = radius,
-            browsingArea = area != null,
-            onRadiusChange = viewModel::setRadius,
-            onOpenVendor = openVendor,
-            modifier = Modifier.weight(0.7f),
+    }
+
+    if (confirmLogout) {
+        LogoutConfirmDialog(
+            isLiveBlocked = false,
+            onDismiss = { confirmLogout = false },
+            onConfirm = {
+                confirmLogout = false
+                onLogout()
+            },
         )
     }
 
@@ -165,6 +229,8 @@ fun BuyerScreen(
 @Composable
 private fun NearbyList(
     nearby: List<NearbyVendor>,
+    query: String,
+    onQueryChange: (String) -> Unit,
     hasPermission: Boolean,
     widened: Boolean,
     radius: Double,
@@ -174,19 +240,36 @@ private fun NearbyList(
     modifier: Modifier,
 ) {
     val defaultName = stringResource(R.string.vendor_default_name)
+    val filtered = remember(nearby, query) {
+        val q = query.trim()
+        if (q.isEmpty()) nearby
+        else nearby.filter {
+            (it.vendor.name ?: "").contains(q, ignoreCase = true) ||
+                (it.vendor.statusText ?: "").contains(q, ignoreCase = true)
+        }
+    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         color = MaterialTheme.colorScheme.surface,
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = onQueryChange,
+                placeholder = { Text(stringResource(R.string.search_vendors_hint)) },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                singleLine = true,
+                shape = MaterialTheme.shapes.medium,
+                modifier = Modifier.fillMaxWidth().padding(start = Spacing.md, end = Spacing.md, top = Spacing.md),
+            )
             Text(
                 stringResource(
                     if (browsingArea) R.string.nearby_title_area else R.string.nearby_title,
                     formatDistance(radius),
                 ),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = Spacing.md, end = Spacing.md, top = Spacing.md),
+                modifier = Modifier.padding(start = Spacing.md, end = Spacing.md, top = Spacing.sm),
             )
             // 0.5 to 5 km in 0.5 km steps: `steps` counts the stops between the two ends.
             Slider(
@@ -203,7 +286,7 @@ private fun NearbyList(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = Spacing.md),
                 )
-                nearby.isEmpty() -> Text(
+                filtered.isEmpty() -> Text(
                     stringResource(R.string.nearby_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -217,26 +300,56 @@ private fun NearbyList(
                     modifier = Modifier.padding(horizontal = Spacing.md),
                 )
             }
-            LazyColumn {
-                items(nearby, key = { it.vendor.id }) { item ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .defaultMinSize(minHeight = Spacing.touchTarget)
-                            .clickable { onOpenVendor(item.vendor.id) }
-                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
-                    ) {
-                        Text(item.vendor.name ?: defaultName, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-                        item.distanceMeters?.let {
-                            Text(
-                                formatDistance(it),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
+            LazyColumn(
+                contentPadding = PaddingValues(Spacing.md),
+                verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+            ) {
+                items(filtered, key = { it.vendor.id }) { item ->
+                    JajanCard(Modifier.fillMaxWidth(), onClick = { onOpenVendor(item.vendor.id) }) {
+                        Row(
+                            modifier = Modifier.padding(Spacing.sm),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .clip(MaterialTheme.shapes.small)
+                                    .background(MaterialTheme.colorScheme.primaryContainer),
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Storefront,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                                Text(item.vendor.name ?: defaultName, style = MaterialTheme.typography.titleMedium)
+                                item.vendor.statusText?.takeIf { it.isNotBlank() }?.let { note ->
+                                    Text(
+                                        note,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                    )
+                                }
+                                StatusBadge(
+                                    text = stringResource(R.string.vendor_open_badge),
+                                    textColor = JajanTheme.extra.open,
+                                    containerColor = JajanTheme.extra.openContainer,
+                                )
+                            }
+                            item.distanceMeters?.let {
+                                Text(
+                                    formatDistance(it),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
                     }
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             }
         }

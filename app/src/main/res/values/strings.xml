@@ -111,4 +111,17 @@
     <string name="voice_retry">Ulangi</string>
     <string name="voice_unavailable">Pengenalan suara tidak tersedia di HP ini. Ketik saja.</string>
     <string name="voice_failed">Gagal memproses. Periksa koneksi dan coba lagi.</string>
+
+    <!-- Navigation & Tabs -->
+    <string name="tab_map">Peta</string>
+    <string name="tab_orders">Pesanan</string>
+    <string name="tab_account">Akun</string>
+    <string name="tab_home">Beranda</string>
+    <string name="tab_menu">Menu</string>
+    <string name="tab_info">Info</string>
+    <string name="search_vendors_hint">Cari jajanan atau penjual…</string>
+    <string name="vendor_open_badge">Buka</string>
+    <string name="route_here">Rute ke sini</string>
+    <string name="account_stop_live_hint">Berhenti jualan dulu sebelum keluar.</string>
+    <string name="logout_confirm_title">Keluar dari akun?</string>
 </resources>

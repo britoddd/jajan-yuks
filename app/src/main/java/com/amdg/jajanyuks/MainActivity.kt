@@ -63,7 +63,7 @@ class MainActivity : ComponentActivity() {
                         composable<BuyerRoute> {
                             BuyerScreen(
                                 onOpenVendor = { id, tooFar -> nav.navigate(VendorDetailRoute(id, tooFar)) },
-                                onOpenOrders = { nav.navigate(MyOrdersRoute) },
+                                onOpenOrder = { id -> nav.navigate(OrderRoute(id)) },
                                 onLogout = logout,
                             )
                         }

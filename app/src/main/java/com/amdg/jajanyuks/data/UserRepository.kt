@@ -39,5 +39,14 @@ class UserRepository(private val auth: FirebaseAuth, firestore: FirebaseFirestor
         return users.document(uid).get().await().getString("name")
     }
 
+    suspend fun currentProfile(): UserProfile? {
+        val user = auth.currentUser ?: return null
+        val snap = users.document(user.uid).get().await()
+        val role = Role.entries.find { it.name == snap.getString("role") }
+        return UserProfile(name = snap.getString("name"), email = user.email ?: snap.getString("email"), role = role)
+    }
+
     fun signOut() = auth.signOut()
 }
+
+data class UserProfile(val name: String?, val email: String?, val role: Role?)

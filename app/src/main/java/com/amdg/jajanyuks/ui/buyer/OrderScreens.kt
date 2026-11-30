@@ -125,6 +125,7 @@ private fun RateCard(myRating: Int?, onRate: (Int) -> Unit) {
 fun MyOrdersScreen(
     onBack: () -> Unit,
     onOpenOrder: (String) -> Unit,
+    showBack: Boolean = true,
     viewModel: MyOrdersViewModel = viewModel(factory = MyOrdersViewModel.Factory),
 ) {
     val orders by viewModel.orders.collectAsStateWithLifecycle()
@@ -133,7 +134,7 @@ fun MyOrdersScreen(
         contentPadding = PaddingValues(Spacing.md),
         verticalArrangement = Arrangement.spacedBy(Spacing.sm),
     ) {
-        item { BackButton(onClick = onBack) }
+        if (showBack) item { BackButton(onClick = onBack) }
         item { Text(stringResource(R.string.my_orders), style = MaterialTheme.typography.headlineSmall) }
         if (orders.isEmpty()) item { Text(stringResource(R.string.no_orders), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(orders, key = { it.id }) { order ->
