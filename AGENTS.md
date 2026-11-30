@@ -80,9 +80,9 @@ Demo deadline: 2026-11-30. Full plan: https://claude.ai/artifact/Kk2fwDCTvCc3Nmh
   - Proposal: max 10 content pages (cover, references, declaration excluded), English, A4, 11-12 pt, 1.15 spacing, 2.5 cm margins; signed Declaration of Originality as an appendix.
   - Rule: planned features must never read as completed; simulated or unfinished parts must be labelled. Material AI assistance (Claude Code for the app, Claude for proposal drafting) must be disclosed in the proposal and the README.
 - Team roles: Brian Nicholas T. (leader, technical lead), Jonathan Vincent H. (market research, proposal), Michaela Jonea (UI, branding). All have a technical background.
-- Done in the proposal: 2.1-2.2 aligned with the app, 2.2 user journey image, 3.3 written, 4.1 milestones and progress, 4.2 member contributions. KTP/phone verification is worded as planned everywhere (text and both diagrams).
+- Done in the proposal: References (17, numbered IEEE style, cited in the text; sources in `references/`: BPS F&B statistics 2024, IIED/Hivos Bandung street vendors 2019, JTIIK 2024 pedagang keliling app) plus an AI-assistance disclosure note, 2.1-2.2 aligned with the app, 2.2 user journey image, 3.3 written, 4.1 milestones and progress, 4.2 member contributions. KTP/phone verification is worded as planned everywhere (text and both diagrams).
 - Still open:
-  - Empty sections: 4.3 Planned Final Day Tasks (handbook asks for 2-3 substantive tasks), 5.1 Validation Approach and Early Testing (use technical doc Section 6), 5.3 Risks, Privacy and Sustainability (use technical doc Sections 9-10), References and Declaration (add AI-assistance disclosure).
+  - Empty sections: 4.3 Planned Final Day Tasks (handbook asks for 2-3 substantive tasks), 5.1 Validation Approach and Early Testing (use technical doc Section 6), 5.3 Risks, Privacy and Sustainability (use technical doc Sections 9-10), signed Declaration of Originality appendix.
   - Page budget: the Word file is already 9 pages before those sections; trim to stay within 10 content pages.
   - Real-phone field test F1-F8 not run; semifinal video not recorded.
   - The user journey image is small on an A4 page; a top-to-bottom version would read better.
