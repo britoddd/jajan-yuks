@@ -3,8 +3,11 @@ package com.amdg.jajanyuks.ui.auth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
@@ -31,6 +34,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.amdg.jajanyuks.R
 import com.amdg.jajanyuks.domain.Role
+import com.amdg.jajanyuks.ui.components.JajanLogo
+import com.amdg.jajanyuks.ui.theme.Spacing
 
 @Composable
 fun LoginScreen(
@@ -49,7 +54,7 @@ fun LoginScreen(
         Button(
             onClick = { viewModel.signIn(email, password, onLoggedIn) },
             enabled = !state.loading,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.touchTarget),
         ) { Text(stringResource(R.string.login_button)) }
         TextButton(onClick = onGoToRegister) { Text(stringResource(R.string.go_to_register)) }
     }
@@ -93,26 +98,27 @@ fun RegisterScreen(
         Button(
             onClick = { viewModel.register(name, email, password, role, onRegistered) },
             enabled = !state.loading,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.touchTarget),
         ) { Text(stringResource(R.string.register_button)) }
         TextButton(onClick = onGoToLogin) { Text(stringResource(R.string.go_to_login)) }
     }
 }
 
-// Shared layout: title, the form fields passed in as `content`, then loading/error.
+// Shared layout: logo, title, the form fields passed in as `content`, then loading/error.
 // `content: @Composable () -> Unit` is a "slot": the caller decides what goes inside.
 @Composable
 private fun AuthForm(title: String, state: AuthUiState, content: @Composable () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
+        modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Spacing.lg),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(stringResource(R.string.app_name), style = MaterialTheme.typography.headlineMedium)
-        Text(title, style = MaterialTheme.typography.titleMedium)
+        JajanLogo(size = 112.dp)
+        Spacer(Modifier.height(Spacing.xxs))
+        Text(title, style = MaterialTheme.typography.headlineSmall)
         content()
         if (state.loading) CircularProgressIndicator()
-        state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
+        state.error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
     }
 }
 

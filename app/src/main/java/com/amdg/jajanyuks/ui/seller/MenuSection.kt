@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -22,29 +21,34 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import com.amdg.jajanyuks.R
 import com.amdg.jajanyuks.domain.MenuItem
+import com.amdg.jajanyuks.ui.components.JajanCard
 import com.amdg.jajanyuks.ui.components.formatRupiah
+import com.amdg.jajanyuks.ui.theme.Spacing
 
 // One row of the seller's menu: name, price, and stock with -/+ buttons.
 @Composable
 fun MenuItemRow(item: MenuItem, onChangeStock: (Int) -> Unit, onDelete: () -> Unit) {
-    Card(Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+    JajanCard(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.padding(start = Spacing.md, end = Spacing.xxs, top = Spacing.xs, bottom = Spacing.xs),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             // weight(1f) = take all the space left over after the buttons.
             Column(Modifier.weight(1f)) {
                 Text(item.name, style = MaterialTheme.typography.titleMedium)
-                Text(formatRupiah(item.price), style = MaterialTheme.typography.bodyMedium)
+                Text(formatRupiah(item.price), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             OutlinedButton(onClick = { onChangeStock(-1) }, enabled = item.stock > 0) { Text("−") }
             Text(
                 stringResource(R.string.stock_count, item.stock),
-                modifier = Modifier.padding(horizontal = 8.dp),
+                modifier = Modifier.padding(horizontal = Spacing.xs),
+                style = MaterialTheme.typography.labelLarge,
                 color = if (item.stock == 0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
             )
             OutlinedButton(onClick = { onChangeStock(1) }) { Text("+") }
-            TextButton(onClick = onDelete) { Text(stringResource(R.string.delete)) }
+            TextButton(onClick = onDelete) { Text(stringResource(R.string.delete), color = MaterialTheme.colorScheme.error) }
         }
     }
 }
@@ -60,7 +64,7 @@ fun AddMenuItemDialog(onDismiss: () -> Unit, onSave: (name: String, price: Long,
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.add_menu)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 OutlinedTextField(name, { name = it }, label = { Text(stringResource(R.string.menu_name)) }, singleLine = true)
                 NumberField(price, { price = it }, stringResource(R.string.menu_price))
                 NumberField(stock, { stock = it }, stringResource(R.string.menu_stock))

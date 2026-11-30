@@ -10,16 +10,20 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -48,6 +52,7 @@ import com.amdg.jajanyuks.domain.MIN_RADIUS_METERS
 import com.amdg.jajanyuks.domain.NearbyVendor
 import com.amdg.jajanyuks.location.locationUpdates
 import com.amdg.jajanyuks.ui.components.formatDistance
+import com.amdg.jajanyuks.ui.theme.Spacing
 import org.maplibre.android.camera.CameraPosition
 import org.maplibre.android.geometry.LatLng as MapLatLng
 import org.maplibre.android.maps.MapLibreMap
@@ -117,10 +122,22 @@ fun BuyerScreen(
                 onSearchHere = viewModel::searchArea,
                 onBackToMe = viewModel::backToMyLocation,
             )
-            FilledTonalButton(onClick = onOpenOrders, modifier = Modifier.align(Alignment.TopStart).padding(12.dp)) {
+            val mapButtonColors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.onSurface,
+            )
+            FilledTonalButton(
+                onClick = onOpenOrders,
+                colors = mapButtonColors,
+                modifier = Modifier.align(Alignment.TopStart).padding(Spacing.sm),
+            ) {
                 Text(stringResource(R.string.my_orders))
             }
-            FilledTonalButton(onClick = onLogout, modifier = Modifier.align(Alignment.TopEnd).padding(12.dp)) {
+            FilledTonalButton(
+                onClick = onLogout,
+                colors = mapButtonColors,
+                modifier = Modifier.align(Alignment.TopEnd).padding(Spacing.sm),
+            ) {
                 Text(stringResource(R.string.logout))
             }
         }
@@ -157,42 +174,71 @@ private fun NearbyList(
     modifier: Modifier,
 ) {
     val defaultName = stringResource(R.string.vendor_default_name)
-    Column(modifier.fillMaxWidth()) {
-        Text(
-            stringResource(
-                if (browsingArea) R.string.nearby_title_area else R.string.nearby_title,
-                formatDistance(radius),
-            ),
-            style = MaterialTheme.typography.titleMedium,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
-        )
-        // 0.5 to 5 km in 0.5 km steps: `steps` counts the stops between the two ends.
-        Slider(
-            value = radius.toFloat(),
-            onValueChange = { onRadiusChange(it.toDouble()) },
-            valueRange = MIN_RADIUS_METERS.toFloat()..MAX_RADIUS_METERS.toFloat(),
-            steps = 8,
-            modifier = Modifier.padding(horizontal = 16.dp),
-        )
-        when {
-            !browsingArea && !hasPermission -> Text(stringResource(R.string.location_needed), Modifier.padding(horizontal = 16.dp))
-            nearby.isEmpty() -> Text(stringResource(R.string.nearby_empty), Modifier.padding(horizontal = 16.dp))
-            // Nobody inside the radius: these are the nearest sellers anywhere.
-            widened -> Text(
-                stringResource(R.string.nearby_widened, formatDistance(radius)),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(horizontal = 16.dp),
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        shadowElevation = 4.dp,
+    ) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            Text(
+                stringResource(
+                    if (browsingArea) R.string.nearby_title_area else R.string.nearby_title,
+                    formatDistance(radius),
+                ),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(start = Spacing.md, end = Spacing.md, top = Spacing.md),
             )
-        }
-        LazyColumn {
-            items(nearby, key = { it.vendor.id }) { item ->
-                Row(
-                    Modifier.fillMaxWidth().clickable { onOpenVendor(item.vendor.id) }.padding(horizontal = 16.dp, vertical = 12.dp),
-                ) {
-                    Text(item.vendor.name ?: defaultName, Modifier.weight(1f))
-                    item.distanceMeters?.let { Text(formatDistance(it)) }
+            // 0.5 to 5 km in 0.5 km steps: `steps` counts the stops between the two ends.
+            Slider(
+                value = radius.toFloat(),
+                onValueChange = { onRadiusChange(it.toDouble()) },
+                valueRange = MIN_RADIUS_METERS.toFloat()..MAX_RADIUS_METERS.toFloat(),
+                steps = 8,
+                modifier = Modifier.padding(horizontal = Spacing.md),
+            )
+            when {
+                !browsingArea && !hasPermission -> Text(
+                    stringResource(R.string.location_needed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = Spacing.md),
+                )
+                nearby.isEmpty() -> Text(
+                    stringResource(R.string.nearby_empty),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = Spacing.md),
+                )
+                // Nobody inside the radius: these are the nearest sellers anywhere.
+                widened -> Text(
+                    stringResource(R.string.nearby_widened, formatDistance(radius)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(horizontal = Spacing.md),
+                )
+            }
+            LazyColumn {
+                items(nearby, key = { it.vendor.id }) { item ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .defaultMinSize(minHeight = Spacing.touchTarget)
+                            .clickable { onOpenVendor(item.vendor.id) }
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                    ) {
+                        Text(item.vendor.name ?: defaultName, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                        item.distanceMeters?.let {
+                            Text(
+                                formatDistance(it),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
-                HorizontalDivider()
             }
         }
     }
@@ -231,7 +277,7 @@ private fun VendorMap(
                     style.addLayer(
                         CircleLayer("me-dot", ME).withProperties(
                             PropertyFactory.circleRadius(7f),
-                            PropertyFactory.circleColor("#1E88E5"),
+                            PropertyFactory.circleColor("#2563EB"),
                             PropertyFactory.circleStrokeWidth(3f),
                             PropertyFactory.circleStrokeColor("#FFFFFF"),
                         ),
@@ -240,7 +286,7 @@ private fun VendorMap(
                     style.addLayer(
                         CircleLayer(VENDOR_DOTS, VENDORS).withProperties(
                             PropertyFactory.circleRadius(9f),
-                            PropertyFactory.circleColor("#E65100"),
+                            PropertyFactory.circleColor("#F28A2E"),
                             PropertyFactory.circleStrokeWidth(2f),
                             PropertyFactory.circleStrokeColor("#FFFFFF"),
                         ),
@@ -266,14 +312,23 @@ private fun VendorMap(
         },
     )
         // Search around wherever the map is pointing now (e.g. another city).
+        val mapActionColors = ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        )
         Row(
-            Modifier.align(Alignment.BottomCenter).padding(12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            Modifier.align(Alignment.BottomCenter).padding(Spacing.sm),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.xs),
         ) {
-            FilledTonalButton(onClick = {
-                map?.cameraPosition?.target?.let { onSearchHere(LatLng(it.latitude, it.longitude)) }
-            }) { Text(stringResource(R.string.search_here)) }
-            if (!followingMe) FilledTonalButton(onClick = onBackToMe) { Text(stringResource(R.string.back_to_me)) }
+            FilledTonalButton(
+                colors = mapActionColors,
+                onClick = { map?.cameraPosition?.target?.let { onSearchHere(LatLng(it.latitude, it.longitude)) } },
+            ) { Text(stringResource(R.string.search_here)) }
+            if (!followingMe) {
+                FilledTonalButton(colors = mapActionColors, onClick = onBackToMe) {
+                    Text(stringResource(R.string.back_to_me))
+                }
+            }
         }
     }
 

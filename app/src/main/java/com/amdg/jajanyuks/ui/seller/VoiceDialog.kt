@@ -8,9 +8,15 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -23,8 +29,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.amdg.jajanyuks.R
+import com.amdg.jajanyuks.ui.theme.Spacing
 
 // Step 1: the seller speaks (or types) what changed. Step 2: they see what Gemini understood and confirm.
 @Composable
@@ -56,7 +62,7 @@ fun VoiceDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.voice_title)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.xs)) {
                 when {
                     state.thinking -> {
                         CircularProgressIndicator()
@@ -67,8 +73,12 @@ fun VoiceDialog(
                             onClick = {
                                 try { speech.launch(speechIntent) } catch (e: ActivityNotFoundException) { onVoiceUnavailable() }
                             },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text(stringResource(R.string.voice_speak)) }
+                            modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.touchTarget),
+                        ) {
+                            Icon(Icons.Rounded.Mic, contentDescription = null)
+                            Spacer(Modifier.width(Spacing.xs))
+                            Text(stringResource(R.string.voice_speak))
+                        }
                         OutlinedTextField(
                             value = text,
                             onValueChange = { text = it },

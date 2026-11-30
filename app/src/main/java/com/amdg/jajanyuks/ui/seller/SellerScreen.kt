@@ -6,14 +6,23 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -35,7 +44,11 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.amdg.jajanyuks.R
 import com.amdg.jajanyuks.location.LocationService
+import com.amdg.jajanyuks.ui.components.JajanCard
 import com.amdg.jajanyuks.ui.components.RatingSummaryText
+import com.amdg.jajanyuks.ui.components.StatusBadge
+import com.amdg.jajanyuks.ui.theme.JajanTheme
+import com.amdg.jajanyuks.ui.theme.Spacing
 
 private val permissions = buildList {
     add(Manifest.permission.ACCESS_FINE_LOCATION)
@@ -70,38 +83,64 @@ fun SellerScreen(onLogout: () -> Unit, viewModel: SellerViewModel = viewModel(fa
     // LazyColumn only builds the rows that are on screen, so long menus stay fast.
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(Spacing.md),
+        verticalArrangement = Arrangement.spacedBy(Spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item {
-            Text(
-                stringResource(if (isLive) R.string.status_live else R.string.status_offline),
-                style = MaterialTheme.typography.titleMedium,
-                textAlign = TextAlign.Center,
-            )
-        }
-        item {
-            Button(
-                onClick = { if (isLive) context.stopService(serviceIntent) else launcher.launch(permissions) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(stringResource(if (isLive) R.string.stop_live else R.string.go_live))
+            JajanCard(Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier.padding(Spacing.md),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.sm),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    StatusBadge(
+                        text = stringResource(if (isLive) R.string.vendor_live else R.string.vendor_offline),
+                        textColor = if (isLive) JajanTheme.extra.open else JajanTheme.extra.closed,
+                        containerColor = if (isLive) JajanTheme.extra.openContainer else JajanTheme.extra.closedContainer,
+                    )
+                    Text(
+                        stringResource(if (isLive) R.string.status_live else R.string.status_offline),
+                        style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Button(
+                        onClick = { if (isLive) context.stopService(serviceIntent) else launcher.launch(permissions) },
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = if (isLive) JajanTheme.extra.closed else JajanTheme.extra.open,
+                        ),
+                        modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.touchTarget),
+                    ) {
+                        Text(stringResource(if (isLive) R.string.stop_live else R.string.go_live))
+                    }
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.seller_rating_title), style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+                        RatingSummaryText(rating)
+                    }
+                }
             }
-        }
-        item {
-            Text(stringResource(R.string.seller_rating_title), style = MaterialTheme.typography.titleMedium)
-            RatingSummaryText(rating)
         }
         if (denied) item { Text(stringResource(R.string.permission_denied), color = MaterialTheme.colorScheme.error) }
         item {
-            OutlinedButton(onClick = { voiceOpen = true }, modifier = Modifier.fillMaxWidth()) {
+            OutlinedButton(
+                onClick = { voiceOpen = true },
+                modifier = Modifier.fillMaxWidth().heightIn(min = Spacing.touchTarget),
+            ) {
+                Icon(Icons.Rounded.Mic, contentDescription = null)
+                Spacer(Modifier.width(Spacing.xs))
                 Text(stringResource(R.string.voice_button))
             }
         }
 
-        item { Text(stringResource(R.string.incoming_orders, orders.size), style = MaterialTheme.typography.titleLarge) }
-        if (orders.isEmpty()) item { Text(stringResource(R.string.no_incoming_orders)) }
+        item {
+            Text(
+                stringResource(R.string.incoming_orders, orders.size),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        if (orders.isEmpty()) item { Text(stringResource(R.string.no_incoming_orders), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         items(orders, key = { "order-${it.id}" }) { order ->
             IncomingOrderCard(
                 order = order,
