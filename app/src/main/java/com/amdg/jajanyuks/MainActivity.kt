@@ -4,6 +4,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.ui.Modifier
@@ -49,7 +50,11 @@ class MainActivity : ComponentActivity() {
                     nav.replaceAll(LoginRoute)
                 }
                 Scaffold { padding ->
-                    NavHost(nav, startDestination = StartRoute, modifier = Modifier.padding(padding)) {
+                    NavHost(
+                        nav,
+                        startDestination = StartRoute,
+                        modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+                    ) {
                         composable<StartRoute> {
                             StartScreen(users) { role -> if (role == null) nav.replaceAll(LoginRoute) else goHome(role) }
                         }
