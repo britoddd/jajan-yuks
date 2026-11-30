@@ -22,8 +22,14 @@ Adding your voice
    - JajanYuks_semifinal_2min.mp4      the video with your voice
    - JajanYuks_semifinal_2min.en.srt   English subtitles (from script.txt)
 
-The window prints the total length. The competition limit is 2 minutes: if it says WARNING,
-speak a little faster or re-record the longest scene.
+Too long? The competition limit is 2 minutes. If your recordings would go over it, render.bat
+speeds your voice up just enough to fit (same pitch, at most 20 % faster) and the animation follows.
+The window prints the speed it used and the total length.
+
+To choose the speed yourself, open a command prompt in this folder and run, for example:
+    render.bat --speed 1.05     (5 % faster)
+    render.bat --speed 1        (never change the speed)
+If it still says WARNING, re-record the longest scene a little shorter.
 
 Changing the words
 ------------------

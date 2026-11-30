@@ -1,7 +1,11 @@
 """Build the 2-minute JajanYuks video, with or without a recorded voice.
 
-    python build.py           render the video; uses any recordings found in voice/
-    python build.py script    (re)write script.txt: what to say in each recording
+    python build.py               render the video; uses any recordings found in voice/
+    python build.py --speed 1.05  same, with the voice 5 % faster (same pitch); --speed 1 = never change it
+    python build.py script        (re)write script.txt: what to say in each recording
+
+If the total would go over 2:00, the voice is sped up automatically (same pitch, at most 20 %)
+just enough to fit, and every scene's animation follows the faster voice.
 
 Recordings: one file per scene in voice/, named like 01_title.wav (see script.txt).
 wav, mp3, m4a, ogg or flac. Scenes without a recording stay silent with their original timing.
@@ -112,25 +116,49 @@ def srt(cues, texts, path):
     open(path, "w", encoding="utf-8").write("\n".join(out))
 
 
-def main():
+MAX_AUTO_SPEED = 1.20   # auto-fit never speeds the voice up more than 20 %
+FIT_TARGET = LIMIT - 0.5
+
+
+def speed_up(src, dst, speed):
+    """Faster speech at the same pitch (ffmpeg's atempo filter)."""
+    ffmpeg("-i", src, "-af", f"atempo={speed:.4f}", "-ac", "1", "-ar", "48000", dst)
+
+
+def main(speed=None):
+    """speed=None: speed the voice up only as much as needed to fit 2:00. speed=1.05: always 5 % faster."""
     texts = scene_texts()
-    cues, voiced = [], {}
+    voiced, lengths = {}, {}
     for i, cu in enumerate(BASE):
         rec = find_recording(i, cu["name"])
         if rec:
             wav = os.path.join("work", f"voice_{i}.wav")
             clean(rec, wav)
-            length = duration(wav)
-            voiced[i] = wav
-            cu = stretch(cu, length)
-            print(f"  {file_stem(i, cu['name'])}: {os.path.basename(rec)}, {length:.1f} s of speech")
+            voiced[i], lengths[i] = wav, duration(wav)
+            print(f"  {file_stem(i, cu['name'])}: {os.path.basename(rec)}, {lengths[i]:.1f} s of speech")
         else:
             print(f"  {file_stem(i, cu['name'])}: no recording, silent, original timing")
-        cues.append(cu)
 
+    # Video length = fixed part (silent scenes + quiet lead-in/tail of voiced scenes) + speech / speed.
+    fixed = sum(cu["dur"] for i, cu in enumerate(BASE) if i not in voiced) + len(voiced) * (LEAD + TAIL)
+    speech = sum(lengths.values())
+    if speed is None:
+        speed = 1.0
+        if voiced and fixed + speech > FIT_TARGET:
+            speed = speech / (FIT_TARGET - fixed) if FIT_TARGET > fixed else MAX_AUTO_SPEED
+            speed = min(round(speed + 0.005, 3), MAX_AUTO_SPEED)   # small margin for frame rounding
+    if voiced and abs(speed - 1.0) > 1e-3:
+        print(f"Voice speed: {speed:.3f}x ({(speed - 1) * 100:+.1f} %), same pitch")
+        for i, wav in list(voiced.items()):
+            fast = os.path.join("work", f"voice_{i}_fast.wav")
+            speed_up(wav, fast, speed)
+            voiced[i], lengths[i] = fast, duration(fast)
+
+    cues = [stretch(cu, lengths[i]) if i in voiced else cu for i, cu in enumerate(BASE)]
     total = sum(c["dur"] for c in cues)
     print(f"Total length: {total:.1f} s" + ("" if total <= LIMIT else
-          f"  WARNING: over the {LIMIT:.0f} s limit. Speak a little faster or shorten a scene."))
+          f"  WARNING: still over the {LIMIT:.0f} s limit. Re-record the longest scene a little shorter,"
+          f" or try a higher --speed."))
 
     json.dump(cues, open(os.path.join("work", "cues_build.json"), "w"), indent=1)
     env = dict(os.environ, CUES_FILE=os.path.abspath(os.path.join("work", "cues_build.json")))
@@ -169,7 +197,10 @@ def main():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["script"]:
+    args = sys.argv[1:]
+    if args == ["script"]:
         write_script()
+    elif args[:1] == ["--speed"] and len(args) == 2:
+        main(speed=float(args[1]))   # e.g. --speed 1.05; --speed 1 turns the automatic fit off
     else:
         main()
