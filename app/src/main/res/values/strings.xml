@@ -120,6 +120,8 @@
     <string name="tab_menu">Menu</string>
     <string name="tab_info">Info</string>
     <string name="search_vendors_hint">Cari jajanan atau penjual…</string>
+    <string name="buyer_greeting">Mau jajan apa hari ini?</string>
+    <string name="close_search">Tutup pencarian</string>
     <string name="vendor_open_badge">Buka</string>
     <string name="route_here">Rute ke sini</string>
     <string name="account_stop_live_hint">Berhenti jualan dulu sebelum keluar.</string>

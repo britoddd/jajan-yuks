@@ -3,6 +3,7 @@ package com.amdg.jajanyuks.ui.buyer
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -19,7 +20,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.ReceiptLong
@@ -30,10 +35,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
@@ -52,8 +59,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -136,7 +146,27 @@ fun BuyerScreen(
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var searchQuery by rememberSaveable { mutableStateOf("") }
+    var searchFocused by remember { mutableStateOf(false) }
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
+    val focusManager = LocalFocusManager.current
+    val isSearching = searchFocused || searchQuery.isNotEmpty()
+
+    BackHandler(enabled = selectedTab == 0 && isSearching) {
+        searchQuery = ""
+        searchFocused = false
+        focusManager.clearFocus()
+    }
+    BackHandler(enabled = selectedTab != 0) {
+        selectedTab = 0
+    }
+    val filtered = remember(nearby, searchQuery) {
+        val q = searchQuery.trim()
+        if (q.isEmpty()) nearby
+        else nearby.filter {
+            (it.vendor.name ?: "").contains(q, ignoreCase = true) ||
+                (it.vendor.statusText ?: "").contains(q, ignoreCase = true)
+        }
+    }
 
     Scaffold(
         bottomBar = {
@@ -172,29 +202,106 @@ fun BuyerScreen(
         Box(Modifier.fillMaxSize().padding(innerPadding)) {
             when (selectedTab) {
                 0 -> Column(Modifier.fillMaxSize()) {
-                    // weight(1f) gives the map all the height the list below doesn't use.
-                    Box(Modifier.weight(1f)) {
-                        VendorMap(
-                            nearby = nearby,
-                            me = me,
-                            followingMe = area == null,
-                            onOpenVendor = openVendor,
-                            onSearchHere = viewModel::searchArea,
-                            onBackToMe = viewModel::backToMyLocation,
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(MaterialTheme.colorScheme.surface)
+                            .padding(horizontal = Spacing.md, vertical = Spacing.sm),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                    ) {
+                        if (!isSearching) {
+                            Text(
+                                stringResource(R.string.buyer_greeting),
+                                style = MaterialTheme.typography.headlineSmall,
+                            )
+                        }
+                        OutlinedTextField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            placeholder = { Text(stringResource(R.string.search_vendors_hint)) },
+                            leadingIcon = {
+                                if (isSearching) {
+                                    IconButton(onClick = {
+                                        searchQuery = ""
+                                        focusManager.clearFocus()
+                                    }) {
+                                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.close_search))
+                                    }
+                                } else {
+                                    Icon(Icons.Rounded.Search, contentDescription = null)
+                                }
+                            },
+                            trailingIcon = {
+                                if (searchQuery.isNotEmpty()) {
+                                    IconButton(onClick = { searchQuery = "" }) {
+                                        Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.close_search))
+                                    }
+                                }
+                            },
+                            singleLine = true,
+                            shape = MaterialTheme.shapes.medium,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                            ),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .onFocusChanged { searchFocused = it.isFocused },
                         )
                     }
-                    NearbyList(
-                        nearby = nearby,
-                        query = searchQuery,
-                        onQueryChange = { searchQuery = it },
-                        hasPermission = hasPermission,
-                        widened = result.widened,
-                        radius = radius,
-                        browsingArea = area != null,
-                        onRadiusChange = viewModel::setRadius,
-                        onOpenVendor = openVendor,
-                        modifier = Modifier.weight(0.85f),
-                    )
+                    if (isSearching) {
+                        val defaultName = stringResource(R.string.vendor_default_name)
+                        LazyColumn(
+                            modifier = Modifier.weight(1f).fillMaxWidth(),
+                            contentPadding = PaddingValues(Spacing.md),
+                            verticalArrangement = Arrangement.spacedBy(Spacing.xs),
+                        ) {
+                            if (filtered.isEmpty()) {
+                                item {
+                                    Text(
+                                        stringResource(R.string.nearby_empty),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            items(filtered, key = { it.vendor.id }) { item ->
+                                VendorCardRow(item, defaultName) {
+                                    focusManager.clearFocus()
+                                    openVendor(item.vendor.id)
+                                }
+                            }
+                        }
+                    } else {
+                        // weight(1f) gives the map all the height the list below doesn't use.
+                        Box(
+                            Modifier
+                                .weight(1f)
+                                .padding(horizontal = Spacing.md)
+                                .clip(MaterialTheme.shapes.large),
+                        ) {
+                            VendorMap(
+                                nearby = nearby,
+                                me = me,
+                                followingMe = area == null,
+                                onOpenVendor = openVendor,
+                                onSearchHere = viewModel::searchArea,
+                                onBackToMe = viewModel::backToMyLocation,
+                            )
+                        }
+                        NearbyList(
+                            nearby = nearby,
+                            hasPermission = hasPermission,
+                            widened = result.widened,
+                            radius = radius,
+                            browsingArea = area != null,
+                            onRadiusChange = viewModel::setRadius,
+                            onOpenVendor = openVendor,
+                            modifier = Modifier.weight(0.85f),
+                        )
+                    }
                 }
                 1 -> MyOrdersScreen(
                     onBack = { selectedTab = 0 },
@@ -229,8 +336,6 @@ fun BuyerScreen(
 @Composable
 private fun NearbyList(
     nearby: List<NearbyVendor>,
-    query: String,
-    onQueryChange: (String) -> Unit,
     hasPermission: Boolean,
     widened: Boolean,
     radius: Double,
@@ -240,36 +345,19 @@ private fun NearbyList(
     modifier: Modifier,
 ) {
     val defaultName = stringResource(R.string.vendor_default_name)
-    val filtered = remember(nearby, query) {
-        val q = query.trim()
-        if (q.isEmpty()) nearby
-        else nearby.filter {
-            (it.vendor.name ?: "").contains(q, ignoreCase = true) ||
-                (it.vendor.statusText ?: "").contains(q, ignoreCase = true)
-        }
-    }
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
         color = MaterialTheme.colorScheme.surface,
     ) {
         Column(modifier = Modifier.fillMaxSize()) {
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                placeholder = { Text(stringResource(R.string.search_vendors_hint)) },
-                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-                singleLine = true,
-                shape = MaterialTheme.shapes.medium,
-                modifier = Modifier.fillMaxWidth().padding(start = Spacing.md, end = Spacing.md, top = Spacing.md),
-            )
             Text(
                 stringResource(
                     if (browsingArea) R.string.nearby_title_area else R.string.nearby_title,
                     formatDistance(radius),
                 ),
                 style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.padding(start = Spacing.md, end = Spacing.md, top = Spacing.sm),
+                modifier = Modifier.padding(start = Spacing.md, end = Spacing.md, top = Spacing.md),
             )
             // 0.5 to 5 km in 0.5 km steps: `steps` counts the stops between the two ends.
             Slider(
@@ -286,7 +374,7 @@ private fun NearbyList(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = Spacing.md),
                 )
-                filtered.isEmpty() -> Text(
+                nearby.isEmpty() -> Text(
                     stringResource(R.string.nearby_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -304,53 +392,58 @@ private fun NearbyList(
                 contentPadding = PaddingValues(Spacing.md),
                 verticalArrangement = Arrangement.spacedBy(Spacing.xs),
             ) {
-                items(filtered, key = { it.vendor.id }) { item ->
-                    JajanCard(Modifier.fillMaxWidth(), onClick = { onOpenVendor(item.vendor.id) }) {
-                        Row(
-                            modifier = Modifier.padding(Spacing.sm),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .size(48.dp)
-                                    .clip(MaterialTheme.shapes.small)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Storefront,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
-                                Text(item.vendor.name ?: defaultName, style = MaterialTheme.typography.titleMedium)
-                                item.vendor.statusText?.takeIf { it.isNotBlank() }?.let { note ->
-                                    Text(
-                                        note,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                }
-                                StatusBadge(
-                                    text = stringResource(R.string.vendor_open_badge),
-                                    textColor = JajanTheme.extra.open,
-                                    containerColor = JajanTheme.extra.openContainer,
-                                )
-                            }
-                            item.distanceMeters?.let {
-                                Text(
-                                    formatDistance(it),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = MaterialTheme.colorScheme.primary,
-                                )
-                            }
-                        }
-                    }
+                items(nearby, key = { it.vendor.id }) { item ->
+                    VendorCardRow(item, defaultName) { onOpenVendor(item.vendor.id) }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun VendorCardRow(item: NearbyVendor, defaultName: String, onClick: () -> Unit) {
+    JajanCard(Modifier.fillMaxWidth(), onClick = onClick) {
+        Row(
+            modifier = Modifier.padding(Spacing.sm),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.sm),
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(MaterialTheme.shapes.small)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+            ) {
+                Icon(
+                    Icons.Rounded.Storefront,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.xxs)) {
+                Text(item.vendor.name ?: defaultName, style = MaterialTheme.typography.titleMedium)
+                item.vendor.statusText?.takeIf { it.isNotBlank() }?.let { note ->
+                    Text(
+                        note,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                StatusBadge(
+                    text = stringResource(R.string.vendor_open_badge),
+                    textColor = JajanTheme.extra.open,
+                    containerColor = JajanTheme.extra.openContainer,
+                )
+            }
+            item.distanceMeters?.let {
+                Text(
+                    formatDistance(it),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary,
+                )
             }
         }
     }
