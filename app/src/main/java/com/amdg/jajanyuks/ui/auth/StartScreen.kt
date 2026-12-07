@@ -1,15 +1,23 @@
 package com.amdg.jajanyuks.ui.auth
 
 import android.util.Log
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import com.amdg.jajanyuks.data.UserRepository
 import com.amdg.jajanyuks.domain.Role
+import com.amdg.jajanyuks.ui.components.JajanLogo
+import com.amdg.jajanyuks.ui.theme.Spacing
 import kotlinx.coroutines.delay
 
 // First screen: decides where to go based on who is signed in.
@@ -31,5 +39,15 @@ fun StartScreen(users: UserRepository, onResult: (Role?) -> Unit) {
         }
         onResult(null) // still failing: show login, but keep the session
     }
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        JajanLogo(size = 136.dp)
+        Spacer(Modifier.height(Spacing.lg))
+        CircularProgressIndicator()
+    }
 }

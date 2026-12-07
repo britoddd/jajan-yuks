@@ -53,7 +53,7 @@
     <string name="too_far_to_order">Kamu lebih dari 5 km dari penjual ini, jadi hanya bisa melihat menunya.</string>
     <string name="nearby_empty">Belum ada penjual live di sekitarmu.</string>
     <string name="location_needed">Izinkan akses lokasi untuk melihat penjual terdekat.</string>
-    <string name="back">← Kembali</string>
+    <string name="back">Kembali</string>
     <string name="vendor_not_found">Penjual tidak ditemukan.</string>
     <string name="vendor_live">Sedang jualan (live)</string>
     <string name="vendor_offline">Sedang tidak jualan</string>
@@ -97,9 +97,9 @@
     <string name="rate_star_desc">%1$d bintang</string>
 
     <!-- Voice update -->
-    <string name="voice_button">🎤 Update stok/status lewat suara</string>
+    <string name="voice_button">Update stok/status lewat suara</string>
     <string name="voice_title">Update lewat suara</string>
-    <string name="voice_speak">🎤 Bicara</string>
+    <string name="voice_speak">Bicara</string>
     <string name="voice_input_label">Apa yang berubah?</string>
     <string name="voice_hint">Contoh: cilok tinggal lima, es teh habis</string>
     <string name="voice_process">Proses</string>
@@ -111,4 +111,23 @@
     <string name="voice_retry">Ulangi</string>
     <string name="voice_unavailable">Pengenalan suara tidak tersedia di HP ini. Ketik saja.</string>
     <string name="voice_failed">Gagal memproses. Periksa koneksi dan coba lagi.</string>
+
+    <!-- Navigation & Tabs -->
+    <string name="tab_map">Peta</string>
+    <string name="tab_orders">Pesanan</string>
+    <string name="tab_account">Akun</string>
+    <string name="tab_home">Beranda</string>
+    <string name="tab_menu">Menu</string>
+    <string name="tab_info">Info</string>
+    <string name="search_vendors_hint">Cari jajanan atau penjual…</string>
+    <string name="buyer_greeting">Mau jajan apa hari ini?</string>
+    <string name="close_search">Tutup pencarian</string>
+    <string name="your_location">Lokasi kamu</string>
+    <string name="map_area_label">Area peta</string>
+    <string name="location_loading">Memuat lokasi…</string>
+    <string name="location_active">Lokasi aktif</string>
+    <string name="vendor_open_badge">Buka</string>
+    <string name="route_here">Rute ke sini</string>
+    <string name="account_stop_live_hint">Berhenti jualan dulu sebelum keluar.</string>
+    <string name="logout_confirm_title">Keluar dari akun?</string>
 </resources>
